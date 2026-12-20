@@ -25,6 +25,7 @@ MATERIALS = ("_plan/materials.md", "materials", ["ID", "素材", "出どころ",
 CONCEPTS = ("_plan/knowledge-map.md", "knowledge-map", ["ID", "概念", "説明", "前提"])
 CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
 UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
+OUTLINE = ["節", "狙い", "素材", "図の候補"]
 LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
@@ -157,6 +158,9 @@ class Checker:
 
         if materials is not None:
             uses = {row["ID"]: row["扱い"] for row in materials}
+            for row in units:
+                items = split(row["素材"])
+                self.needed[row["ID"]] = (items, [item for item in items if uses.get(item) == "必ず入れる"])
             placed = [(row["ID"], item) for row in units for item in split(row["素材"])]
             for unit, item in placed:
                 if item not in uses:
@@ -220,6 +224,7 @@ class Checker:
                 sections = headings(page)
             else:
                 self.add(page, "ファイルがありません")
+        self.outline(folder, step, sections)
         self.figures(path, self.items(path, data, "figures"), sections)
 
         for name in self.items(path, data, "handson"):
@@ -227,6 +232,45 @@ class Checker:
                 self.add(path, f"handson の「{name}」は演習のフォルダ名で書いてください（例：dig-trace）")
             elif step >= UNIT_STAGES.index("review") and not (self.root / "handson" / name).is_dir():
                 self.add(path, f"handson の「{name}」が handson/ にありません")
+
+    def outline(self, folder, step, sections):
+        """構成の表に、必ず入れる素材がそろっているかと、構成の節がページにあるかを調べる。"""
+        path = folder / "_notes/outline.md"
+        if not path.is_file():
+            if step > 0:
+                self.add(path, "ファイルがありません")
+            return
+        rows = read_table(path.read_text(encoding="utf-8"), OUTLINE)
+        if rows is None:
+            self.add(path, f"表がありません。列は {'、'.join(OUTLINE)} の順にしてください")
+            return
+        if not rows:
+            if step > 0:
+                self.add(path, "節がありません")
+            return  # 構成の段階で、まだ書いていない
+        for number, row in enumerate(rows, 1):
+            if len(row) != len(OUTLINE):
+                self.add(path, f"表の{number}行目は、列の数が合いません")
+                return
+            for column in OUTLINE:
+                if not row[column]:
+                    self.add(path, f"表の{number}行目の{column}が空です。ないときは — と書いてください")
+        names = [row["節"] for row in rows]
+        for name in sorted({name for name in names if names.count(name) > 1}):
+            self.add(path, f"節「{name}」が重複しています")
+
+        placed = [item for row in rows for item in split(row["素材"])]
+        if folder.name in self.needed:
+            allowed, must = self.needed[folder.name]
+            for item in dict.fromkeys(placed):
+                if item not in allowed:
+                    self.add(path, f"素材「{item}」は、units.md でこのユニットに割り当てられていません")
+            for item in must:
+                if item not in placed:
+                    self.add(path, f"必ず入れる素材「{item}」が、どの節にもありません")
+        for name in names:
+            if sections is not None and name not in sections:
+                self.add(path, f"節「{name}」が index.qmd の見出し（##）にありません")
 
     def figures(self, path, figures, sections):
         ids = [f.get("id") for f in figures if isinstance(f, dict)]
@@ -253,6 +297,7 @@ class Checker:
                     self.add(path, f"{where}data は、このページの図のIDから始まるパスで書いてください（例：F2/data.json）")
 
     def run(self):
+        self.needed = {}  # ユニットのID: (使える素材、必ず入れる素材)
         self.plan(self.course())
         self.handson()
         for folder in folders(self.root / "lecture"):

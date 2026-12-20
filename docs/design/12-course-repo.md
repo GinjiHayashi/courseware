@@ -18,7 +18,7 @@ course-network-basics/     # 1テーマにつき1リポジトリ
 │  └─ 03-dns/              # ユニット
 │     ├─ index.qmd         # 本文
 │     ├─ _unit.yml         # 状態と依存の記録
-│     ├─ _notes/           # 構成、決定記録、検査の指摘、学習ログ
+│     ├─ _notes/           # 構成（outline.md）、決定記録（decisions.md）、検査の指摘（review.md）、学習ログ（learning-log.md）
 │     ├─ _figures/F1/      # 指示書、図の原稿、スクリプト、データ
 │     └─ assets/           # ページで使う出力（SVG、動画など）
 ├─ handson/                # ハンズオン。演習ごとのフォルダ
