@@ -6,6 +6,7 @@
 course-network-basics/     # 1テーマにつき1リポジトリ
 ├─ _quarto.yml             # サイドバーの章立てとサイトの設定
 ├─ index.qmd               # 表紙（最初のページ。全体像と章の一覧）
+├─ _chapters.md            # 生成物：表紙に載せる章の一覧
 ├─ glossary.qmd            # 用語集
 ├─ CLAUDE.md               # 入口と、質問に答えるときの決まり
 ├─ requirements.txt        # 図のスクリプトで使うライブラリ
@@ -104,7 +105,7 @@ website:
 | Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
 | Claude Code | Dev Container Feature で入れる。版は固定せず、最新版を使う | コンテナの中で教材を作り、質問しながら学ぶ |
 | サインインの情報 | `~/.claude` を教材ごとの名前付きボリュームに保存し、`CLAUDE_CONFIG_DIR` で設定の保存先もそこに向ける | コンテナを作り直しても再サインインしない。教材どうしで設定や会話の履歴が混ざらない |
-| `courseware` プラグイン | `.claude/settings.json` に登録する | リポジトリを開いた人が同じスキルを使える |
+| `courseware` プラグイン | `.claude/settings.json` に登録し、コンテナを作るときに自動で導入する | リポジトリを開いた人が同じスキルを使える |
 | QuartoのVS Code拡張 | `devcontainer.json` で指定する | プレビューに使う |
 | Git | 土台のイメージに含める | 版の管理 |
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
@@ -125,3 +126,5 @@ Claudeの隔離は主目的にしません。Claudeが実行するコマンド�
 書籍などの元資料は著作物なので、Gitでは管理しません。`library/` を `.gitignore` に指定し、必要なら別の非公開リポジトリで管理します。
 
 教材は `quarto preview` で手元のブラウザーに表示します。VS Codeでは「Quarto: Preview」を使うと、エディタの横に表示できます。ほかの人に渡すときは、リポジトリを共有するか、ビルド結果のフォルダ（`_site/`）を渡します。
+
+`_site/` のファイルを直接開くと、本文と数式は読めますが、検索の結果と用語集の「元のページに戻る」は出ません。ふだん読むときは `quarto preview` を使います。

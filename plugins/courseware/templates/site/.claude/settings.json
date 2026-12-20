@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "ghayashi-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "GinjiHayashi/ghayashi-plugins"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "courseware@ghayashi-plugins": true
+  }
+}

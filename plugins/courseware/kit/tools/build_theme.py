@@ -1,5 +1,7 @@
 """tokens.json から、ページのテーマで使うSCSSの変数を作る。
 
+quarto render の前に自動で実行される。
+
 使い方: python _kit/tools/build_theme.py
 出力:   _kit/theme/tokens-light.scss と _kit/theme/tokens-dark.scss
 """
@@ -68,8 +70,11 @@ def main():
         sys.exit(f"baseColor は次から選んでください: {options}（今の値: {tokens['baseColor']}）")
     for mode in MODES:
         path = KIT / "theme" / f"tokens-{mode}.scss"
-        path.write_text(to_scss(tokens, mode), encoding="utf-8")
-        print(f"作成: {path}")
+        text = to_scss(tokens, mode)
+        # 中身が同じなら書き直さない（quarto preview が変更とみなすのを防ぐ）
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
+            print(f"作成: {path}")
 
 
 if __name__ == "__main__":
