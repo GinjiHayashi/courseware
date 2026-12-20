@@ -106,13 +106,15 @@ website:
 | Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
 | Claude Code | Dev Container Feature で入れる。版は固定せず、最新版を使う | コンテナの中で教材を作り、質問しながら学ぶ |
 | サインインの情報 | `~/.claude` を教材ごとの名前付きボリュームに保存し、`CLAUDE_CONFIG_DIR` で設定の保存先もそこに向ける | コンテナを作り直しても再サインインしない。教材どうしで設定や会話の履歴が混ざらない |
-| `courseware` プラグイン | `.claude/settings.json` に登録し、コンテナを作るときに自動で導入する | リポジトリを開いた人が同じスキルを使える |
+| `courseware` プラグイン | `.claude/settings.json` に登録し、`devcontainer.json` の `postCreateCommand` で導入する | リポジトリを開いた人が同じスキルを使える |
 | QuartoのVS Code拡張 | `devcontainer.json` で指定する | プレビューに使う |
 | Git | 土台のイメージに含める | 版の管理 |
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
 | `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
 | `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
 | Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行 |
+
+Featureの正確な版は `devcontainer-lock.json` に記録し、ひな形に含めて配ります。Dev Containersが自動で作るファイルなので、Featureの指定を変えたときは作り直します。
 
 D2はコマンド版をDockerfileで入れ、D2.jsはキットの `package.json` で版を固定します。Node.jsのFeatureはDockerfileの処理の後に入るため、D2.jsはDockerfileでは入れられません。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
 

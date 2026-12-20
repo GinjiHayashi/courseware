@@ -21,6 +21,8 @@
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
   },
+  // .claude/settings.json に登録したプラグインを入れる
+  "postCreateCommand": "claude plugin marketplace add GinjiHayashi/ghayashi-plugins --scope project && claude plugin install courseware@ghayashi-plugins --scope project",
   "customizations": {
     "vscode": {
       "extensions": ["quarto.quarto"]
