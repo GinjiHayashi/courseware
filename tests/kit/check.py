@@ -118,8 +118,8 @@ def check_parts(page, tokens, mode):
         script = "(e, [p, s]) => getComputedStyle(e, s)[p]"
         return page.eval_on_selector(selector, script, [prop, pseudo])
 
-    def same_color(selector, prop, expected, label):
-        actual = style(selector, prop)
+    def same_color(selector, prop, expected, label, pseudo=None):
+        actual = style(selector, prop, pseudo)
         report(actual == "rgb({}, {}, {})".format(*to_rgb(expected)), f"{mode} {label}", f"{actual}（設計 {expected}）")
 
     same_color("main p > code", "backgroundColor", colors["accentSoft"], "文中のコードの背景")
@@ -146,8 +146,20 @@ def check_parts(page, tokens, mode):
     report(len(tops) == 2 and abs(tops[0] - tops[1]) < 0.5, f"{mode} パンくずの縦の位置がそろう", str(tops))
     lefts = page.evaluate("['main .breadcrumb-item a', 'main h1'].map(s => document.querySelector(s).getBoundingClientRect().left)")
     report(abs(lefts[0] - lefts[1]) < 0.5, f"{mode} パンくずとタイトルの左端がそろう", str(lefts))
-    sources = style("#出典 ol", "listStyleType"), style("#出典 ol > li", "content", "::before")
-    report(sources == ("decimal", "none"), f"{mode} 出典の番号が丸で囲まれていない", str(sources))
+    gap = style("#サーバーの役割 ol > li", "paddingLeft")
+    report(gap == "6px", f"{mode} 番号と文字の間", gap)
+    starts = page.evaluate("""['#tldr ul > li', '#サーバーの役割 ol > li', '#出典 ol > li'].map(s => {
+      const e = document.querySelector(s); return e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft); })""")
+    report(max(starts) - min(starts) < 0.5, f"{mode} 箇条書きと番号付きリストの文字の始まりがそろう", str(starts))
+    same_color("#tldr ul > li", "color", colors["accent"], "箇条書きの記号の色", "::marker")
+    for name, selector, color, weight in (
+        ("番号付きリスト", "#サーバーの役割 ol", "accent", "700"), ("出典", "#出典 ol", "text", "400"),
+    ):
+        numbers = style(selector, "listStyleType"), style(f"{selector} > li", "content", "::before")
+        report(numbers == ("decimal", "none"), f"{mode} {name}の番号が「1.」の形", str(numbers))
+        same_color(f"{selector} > li", "color", colors[color], f"{name}の番号の色", "::marker")
+        actual = style(f"{selector} > li", "fontWeight", "::marker")
+        report(actual == weight, f"{mode} {name}の番号の太さ", actual)
     report(style(".breadcrumb-item", "content", "::before") in ("none", "normal"), f"{mode} パンくずに番号が付かない")
 
 

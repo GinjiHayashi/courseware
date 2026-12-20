@@ -1,10 +1,10 @@
 ---
 name: outline
-description: 教材の計画の作り方。素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧の書式と決め方。教材の計画を作るとき、直すときに読む。
+description: 教材の計画の作り方。素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧、ユニットの構成の書式と決め方。教材の計画や構成を作るとき、直すときに読む。
 user-invocable: false
 ---
 
-# 教材の計画
+# 教材の計画と構成
 
 何をどの順で教えるかを決める資料の作り方です。作る段階のものだけを読んでください。
 
@@ -14,6 +14,7 @@ user-invocable: false
 | 知識マップ `_plan/knowledge-map.md` | [知識マップ](${CLAUDE_SKILL_DIR}/references/knowledge-map.md) |
 | ユニット一覧 `_plan/units.md` | [ユニット一覧](${CLAUDE_SKILL_DIR}/references/units.md) |
 | ライブラリの一覧 `_plan/libraries.md` | [ライブラリの一覧](${CLAUDE_SKILL_DIR}/references/libraries.md) |
+| ユニットの構成 `_notes/outline.md` | [構成](${CLAUDE_SKILL_DIR}/references/outline.md) |
 
 ## 表の書き方
 

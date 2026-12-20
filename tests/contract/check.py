@@ -1,4 +1,4 @@
-"""check_contract.py が、正しい教材を受け付け、崩した教材をはじくかを確かめる。
+"""check_contract.py が、正しい教材を受け付け、崩した教材をはじくかを確かめる。start_unit.py の結果も確かめる。
 
 使い方: python tests/contract/check.py
 """
@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import yaml
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +43,15 @@ title: DNSの名前解決
 ```
 
 ## キャッシュの働き {#cache}
+"""
+OUTLINE = "lecture/03-dns/_notes/outline.md"
+OUTLINE_TEXT = """\
+# 構成
+
+| 節 | 狙い | 素材 | 図の候補 |
+| --- | --- | --- | --- |
+| 問い合わせの流れ | 順序がわかる | M1 | 順序の図（svg） |
+| キャッシュの働き | 速い理由がわかる | — | — |
 """
 MATERIALS = "_plan/materials.md"
 MAP = "_plan/knowledge-map.md"
@@ -109,6 +120,12 @@ BROKEN = [
     ("番号で書いた節", UNIT, "section: 問い合わせの流れ", "section: 2", "section には文字を"),
     ("ない図のデータ", UNIT, "manim, status: todo, section: キャッシュの働き, data: F2", "manim, status: todo, section: キャッシュの働き, data: F9", "F3 の data は"),
     ("存在しない演習", UNIT, "[dig-trace]", "[dig-test]", "「dig-test」が handson/ にありません"),
+    ("構成：必ず入れる素材の漏れ", OUTLINE, "| M1 |", "| — |", "必ず入れる素材「M1」が、どの節にも"),
+    ("構成：割り当てのない素材", OUTLINE, "| M1 |", "| M1、M2 |", "素材「M2」は、units.md でこのユニットに"),
+    ("構成：ページにない節", OUTLINE, "| キャッシュの働き |", "| TTLの働き |", "節「TTLの働き」が index.qmd の見出し"),
+    ("構成：節の重複", OUTLINE, "| キャッシュの働き |", "| 問い合わせの流れ |", "節「問い合わせの流れ」が重複"),
+    ("構成：空の欄", OUTLINE, "| 速い理由がわかる |", "| |", "2行目の狙いが空です"),
+    ("構成：列の名前", OUTLINE, "| 図の候補 |", "| 図 |", "表がありません"),
     ("棚卸し：決まりにない扱い", MATERIALS, "| 任意 |", "| 保留 |", "M2 の扱い の「保留」は"),
     ("棚卸し：IDの重複", MATERIALS, "| M2 |", "| M1 |", "ID「M1」が重複"),
     ("棚卸し：IDの形", MATERIALS, "| M2 |", "| 2 |", "ID「2」の形が"),
@@ -148,6 +165,8 @@ def assemble(work):
     (work / PAGE).write_text(PAGE_TEXT, encoding="utf-8")
     for name, text in PLAN.items():
         (work / name).write_text(text, encoding="utf-8")
+    (work / OUTLINE).parent.mkdir()
+    (work / OUTLINE).write_text(OUTLINE_TEXT, encoding="utf-8")
 
 
 def remove_plan(work):
@@ -188,6 +207,50 @@ def add_unit_template(work):
         file.write("| 04-cdn | CDN | 名前解決 | 役割を説明できる | — | — | 低 |\n")
 
 
+def check_start_unit(base, tmp):
+    """start_unit.py が、フォルダ、状態ファイル、サイドバーを正しく作るかを確かめる。"""
+    print("\nユニットを作る")
+
+    def start(work, unit):
+        script = PLUGIN / "skills/new/scripts/start_unit.py"
+        result = subprocess.run([sys.executable, str(script), unit], cwd=work, capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def config(work):
+        data = yaml.safe_load((work / "_quarto.yml").read_text(encoding="utf-8"))
+        return data["website"]["sidebar"]["contents"], data["chapter-descriptions"]
+
+    work = tmp / "start"
+    shutil.copytree(base, work)
+    shutil.rmtree(work / "lecture/03-dns")
+    replace(work / UNITS, "DNSの名前解決", 'DNSの"名前"解決')
+    code, log = start(work, "03-dns")
+    unit = yaml.safe_load((work / UNIT).read_text(encoding="utf-8")) if code == 0 else {}
+    report(unit.get("id") == "03-dns" and unit.get("title") == 'DNSの"名前"解決', "IDとタイトルが入る", log if code else "")
+    contents, descriptions = config(work)
+    report(contents[1] == {"section": "名前解決", "contents": ["lecture/03-dns/index.qmd"]}
+           and descriptions == {"名前解決": "名前を学びます。"}, "フォルダのある章だけがサイドバーに出る")
+
+    start(work, "02-ip")
+    contents, descriptions = config(work)
+    report([c.get("section") for c in contents if isinstance(c, dict)] == [None, "基礎", "名前解決"]
+           and contents[-1] == "glossary.qmd" and list(descriptions) == ["基礎", "名前解決"], "あとから作っても、表の順に並ぶ")
+    code, log = run(work)
+    report(code == 0, "作った直後に contract の検査が通る", log if code else "")
+
+    before = (work / "_quarto.yml").read_text(encoding="utf-8")
+    for label, unit, message in (("もうあるユニット", "02-ip", "もうあります"), ("表にないユニット", "09-none", "units.md にありません")):
+        code, log = start(work, unit)
+        report(code == 1 and message in log and (work / "_quarto.yml").read_text(encoding="utf-8") == before, f"{label}は作らない")
+
+    work = tmp / "start-broken"
+    shutil.copytree(base, work)
+    shutil.rmtree(work / "lecture/03-dns")
+    replace(work / "_quarto.yml", "      - glossary.qmd\n", "")
+    code, log = start(work, "03-dns")
+    report(code == 1 and "手で直してください" in log and not (work / "lecture/03-dns").exists(), "サイドバーの形が違えば、何も作らない")
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -214,6 +277,10 @@ def main():
         bad = [(label, lambda w, f=file, o=old, n=new: replace(w / f, o, n), message)
                for label, file, old, new, message in BROKEN]
         bad += [
+            ("本文の段階で構成がない", lambda w: [
+                replace(w / UNIT, "stage: review", "stage: draft"), (w / OUTLINE).unlink()], "outline.md: ファイルがありません"),
+            ("本文の段階で構成が空", lambda w: [replace(w / UNIT, "stage: review", "stage: draft"), (w / OUTLINE).write_text(
+                "\n".join(OUTLINE_TEXT.splitlines()[:4]) + "\n", encoding="utf-8")], "節がありません"),
             ("状態ファイルがないユニット", lambda w: (w / UNIT).unlink(), "_unit.yml: ファイルがありません"),
             ("空の状態ファイル", lambda w: (w / UNIT).write_text(""), "「項目: 値」の形で"),
             ("全体の状態ファイルがない", lambda w: (w / COURSE).unlink(), "course.yml: ファイルがありません"),
@@ -230,6 +297,8 @@ def main():
         for i, (label, change, message) in enumerate(bad):
             rejects(base, tmp / f"bad{i}", label, change, message)
 
+        check_start_unit(base, tmp)
+
     print("\n説明と検査の一致")
     text = (PLUGIN / "skills/contract/references/state-files.md").read_text(encoding="utf-8")
     tables = re.findall(r"\| `stage` \| 段階 \|\n\|.*\n((?:\|.*\n)+)", text)
@@ -243,6 +312,8 @@ def main():
                              check_contract.UNITS, check_contract.LIBRARIES):
         guide = (guides / Path(name).name).read_text(encoding="utf-8")
         report(check_contract.read_table(guide, columns) is not None, f"{Path(name).name} の列", "、".join(columns))
+    guide = (guides / "outline.md").read_text(encoding="utf-8")
+    report(check_contract.read_table(guide, check_contract.OUTLINE) is not None, "outline.md の列")
     example = re.search(r"```yaml\n(id: .*?)```", text, re.S)[1]
     report(example.replace("stage: figures", "stage: review") == UNIT_TEXT, "説明の例が、受け付ける例と同じ")
 

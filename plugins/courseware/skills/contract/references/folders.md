@@ -21,7 +21,7 @@
 | --- | --- |
 | `index.qmd` | 本文 |
 | `_unit.yml` | 状態と依存の記録 |
-| `_notes/` | 構成（`outline.md`）、決定記録（`decisions.md`）、検査の指摘（`review.md`）、学習ログ |
+| `_notes/` | 構成（`outline.md`）、決定記録（`decisions.md`）、検査の指摘（`review.md`）、学習ログ（`learning-log.md`） |
 | `_figures/<図のID>/` | 指示書（`brief.md`）、図の原稿、スクリプト、データ |
 | `assets/` | ページで使う出力（SVG、動画など） |
 
