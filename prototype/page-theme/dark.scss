@@ -1,0 +1,11 @@
+/*-- scss:defaults --*/
+$accent: tint-color($base, 50%);
+$base-100: mix($base, #222, 22%);
+$base-200: mix($base, #222, 55%);
+$base-700: tint-color($base, 60%);
+$gray-head: #343a40; $gray-stripe: #2b2f33; $gray-line: #444; $gray-strong: #adb5bd; $ink: #e9ecef;
+$code-bg: #161b22; $code-border: #30363d;
+$thead-bg: #e9ecef; $thead-fg: #212529;
+$inline-code-fg: tint-color($base, 65%);
+$num-fg: #222;
+$body-color: #dee2e6;

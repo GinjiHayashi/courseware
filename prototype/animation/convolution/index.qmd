@@ -1,0 +1,55 @@
+---
+title: "畳み込み層の図：3つの作り方の比較"
+lang: ja
+format:
+  html:
+    theme:
+      light: [cosmo, custom.scss]
+      dark: [darkly, custom-dark.scss]
+    toc: true
+    toc-title: "目次"
+    css: viz.css
+---
+
+同じ「畳み込み層の計算」を、3つの方法で作りました。入力とカーネルはすべて共通です。
+
+| 方法 | 操作 | 向く場面 |
+|---|---|---|
+| JavaScript | 1コマずつ送る・再生する | 手順を順に追わせたいとき |
+| Observable JS | スライダーで条件を変える | 条件による違いを比べさせたいとき |
+| Manim | 動画を再生する | 流れを一度で見せたいとき |
+
+## 1. JavaScript
+
+ボタンで1ステップずつ進めます。各ステップの計算式を表示します。
+
+```{=html}
+{{< include conv.html >}}
+```
+
+## 2. Observable JS
+
+カーネルの種類・ストライド・パディングを変えると、出力全体がすぐに計算し直されます。出力の色の濃さが値の大きさ（青が正、赤が負）を表します。「カーネルの位置」スライダーで、どこを計算しているかを確かめられます。
+
+::: {.method}
+{{< include ojs-conv.qmd >}}
+:::
+
+::: {.callout-tip}
+## 試してみること
+パディング0のまま「横の境界」に切り替えると、この入力では出力がほぼ0になります。縦の境界しかない画像には、横の境界のカーネルが反応しないことを確かめてください。パディングを1にすると、周りの0との境目に反応して端の値が大きくなります。
+:::
+
+## 3. Manim
+
+カーネルが入力の上を滑らかに移動する解説動画です（約35秒）。
+
+```{=html}
+<div class="method">
+<video controls playsinline preload="metadata" poster="images/conv-poster.jpg">
+  <source src="images/conv.mp4" type="video/mp4">
+</video>
+</div>
+```
+
+動画は背景色が固定のため、ページのライト・ダークの切り替えには追従しません。

@@ -1,0 +1,147 @@
+<div class="viz" id="conv">
+  <div class="viz-controls">
+    <button type="button" data-act="prev" aria-label="前へ">◀ 前へ</button>
+    <button type="button" data-act="play" class="primary">▶ 再生</button>
+    <button type="button" data-act="next" aria-label="次へ">次へ ▶</button>
+    <button type="button" data-act="reset">最初から</button>
+    <label>ストライド
+      <select data-opt="stride"><option value="1">1</option><option value="2">2</option></select>
+    </label>
+    <label>パディング
+      <select data-opt="pad"><option value="0">0</option><option value="1">1</option></select>
+    </label>
+  </div>
+
+  <div class="conv-stage">
+    <figure>
+      <figcaption data-cap="in">入力（6×6）</figcaption>
+      <div class="grid" data-grid="in"></div>
+    </figure>
+    <div class="op">×</div>
+    <figure>
+      <figcaption>カーネル（3×3）</figcaption>
+      <div class="grid" data-grid="k"></div>
+    </figure>
+    <div class="op">→</div>
+    <figure>
+      <figcaption data-cap="out">出力</figcaption>
+      <div class="grid" data-grid="out"></div>
+    </figure>
+  </div>
+
+  <p class="calc" data-calc aria-live="polite"></p>
+</div>
+
+<script>
+{
+  const root = document.getElementById('conv');
+  // 縦の境界（左が暗く右が明るい）を含む入力と、縦の境界を検出するカーネル
+  const X = [
+    [1, 1, 1, 5, 5, 5],
+    [1, 1, 1, 5, 5, 5],
+    [1, 1, 2, 5, 5, 4],
+    [1, 1, 1, 5, 5, 5],
+    [1, 2, 1, 5, 4, 5],
+    [1, 1, 1, 5, 5, 5],
+  ];
+  const K = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]];
+  const N = 6, k = 3;
+  let stride = 1, pad = 0, t = -1, timer = null;
+
+  const $ = s => root.querySelector(s);
+  const outSize = () => Math.floor((N + 2 * pad - k) / stride) + 1;
+  const total = () => outSize() ** 2;
+  const val = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? 0 : X[r][c];
+
+  function cell(text, cls) {
+    const d = document.createElement('div');
+    d.className = 'cell ' + (cls || '');
+    d.textContent = text;
+    return d;
+  }
+
+  function draw() {
+    const M = N + 2 * pad, O = outSize();
+    const r0 = t >= 0 ? Math.floor(t / O) * stride : -99, c0 = t >= 0 ? (t % O) * stride : -99;
+
+    const gin = $('[data-grid="in"]');
+    gin.style.gridTemplateColumns = `repeat(${M}, var(--cs))`;
+    gin.replaceChildren();
+    for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) {
+      const isPad = r < pad || c < pad || r >= N + pad || c >= N + pad;
+      const inWin = r >= r0 && r < r0 + k && c >= c0 && c < c0 + k;
+      const v = val(r - pad, c - pad);
+      gin.append(cell(v, (isPad ? 'pad ' : '') + (inWin ? 'win' : '') + ` v${v}`));
+    }
+
+    const gk = $('[data-grid="k"]');
+    gk.style.gridTemplateColumns = `repeat(${k}, var(--cs))`;
+    gk.replaceChildren(...K.flat().map(v => cell(v, 'kern')));
+
+    const gout = $('[data-grid="out"]');
+    gout.style.gridTemplateColumns = `repeat(${O}, var(--cs))`;
+    gout.replaceChildren();
+    for (let i = 0; i < O * O; i++) {
+      const done = i <= t;
+      const s = done ? sum(Math.floor(i / O) * stride, (i % O) * stride) : '';
+      gout.append(cell(s, (i === t ? 'now ' : '') + (done ? 'done' : 'empty')));
+    }
+    $('[data-cap="out"]').textContent = `出力（${O}×${O}）`;
+    $('[data-cap="in"]').textContent = pad ? '入力（6×6、周りを0で埋める）' : '入力（6×6）';
+
+    const calc = $('[data-calc]');
+    if (t < 0) {
+      calc.innerHTML = 'カーネルを入力の左上から1マスずつずらし、重なった9マスで<b>「掛けて足す」</b>計算をします。「次へ」で1ステップ進みます。';
+    } else {
+      const terms = [];
+      for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
+        const x = val(r0 - pad + i, c0 - pad + j), w = K[i][j];
+        if (w !== 0) terms.push(`${x}×(${w})`);
+      }
+      calc.innerHTML = `ステップ ${t + 1} / ${total()}：${terms.join(' + ')} = <b>${sum(r0, c0)}</b>` +
+        `<span class="note">（カーネルが0のマスは省略）</span>`;
+    }
+    $('[data-act="play"]').textContent = timer ? '⏸ 停止' : '▶ 再生';
+  }
+
+  function sum(r0, c0) {
+    let s = 0;
+    for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) s += val(r0 - pad + i, c0 - pad + j) * K[i][j];
+    return s;
+  }
+
+  function step(d) {
+    t = Math.max(-1, Math.min(total() - 1, t + d));
+    if (t === total() - 1) stop();
+    draw();
+  }
+  function stop() { clearInterval(timer); timer = null; }
+  function play() {
+    if (timer) { stop(); draw(); return; }
+    if (t >= total() - 1) t = -1;
+    timer = setInterval(() => step(1), 700);
+    step(1);
+  }
+
+  root.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (!a) return;
+    if (a === 'prev') { stop(); step(-1); }
+    if (a === 'next') { stop(); step(1); }
+    if (a === 'play') play();
+    if (a === 'reset') { stop(); t = -1; draw(); }
+  });
+  root.addEventListener('change', e => {
+    const o = e.target.dataset.opt;
+    if (o === 'stride') stride = +e.target.value;
+    if (o === 'pad') pad = +e.target.value;
+    stop(); t = -1; draw();
+  });
+  root.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { stop(); step(1); }
+    if (e.key === 'ArrowLeft') { stop(); step(-1); }
+  });
+  root.tabIndex = 0;
+  draw();
+}
+</script>

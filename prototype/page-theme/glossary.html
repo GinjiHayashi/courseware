@@ -1,0 +1,14 @@
+<script>
+(function () {
+  if (!document.body.classList.contains('glossary-page')) return;
+  var ref = document.referrer;
+  if (!ref || ref.indexOf(location.origin) !== 0 || ref.split('#')[0] === location.href.split('#')[0]) return;
+  document.querySelectorAll('main section.level2').forEach(function (sec) {
+    var a = document.createElement('a');
+    a.className = 'term-back'; a.href = ref; a.textContent = '↩ 元のページに戻る';
+    a.addEventListener('click', function (e) { e.preventDefault(); history.back(); });
+    var wrap = document.createElement('div'); wrap.className = 'term-back-wrap'; wrap.appendChild(a);
+    sec.appendChild(wrap);
+  });
+})();
+</script>

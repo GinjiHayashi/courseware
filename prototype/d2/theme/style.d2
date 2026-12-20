@@ -1,0 +1,65 @@
+# 図の共通スタイル。色は palette-*.d2 の変数だけを使う（ベースカラーの濃淡から自動生成）。
+# 余白の規則は DIAGRAM_RULES.md。数値は tools/check.py で確認する。
+
+style.fill: transparent
+
+classes: {
+  # まとまり（サービスの所属、処理の段階など）
+  group: {
+    label.near: top-left
+    style: {
+      fill: ${group-bg}
+      stroke: ${group-line}
+      border-radius: 12
+      font-size: 16
+      bold: true
+      font-color: ${group-label}
+    }
+  }
+
+  # 製品やサービス（アイコン付き）
+  service: {
+    shape: rectangle
+    width: 240
+    height: 80
+    icon.near: center-left
+    label.near: center-right
+    style: {
+      fill: ${card}
+      stroke: ${card-line}
+      stroke-width: 1
+      border-radius: 8
+      font-size: 15
+      font-color: ${ink}
+    }
+  }
+
+  # 箱（アイコンなし）
+  box: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: ${card}
+      stroke: ${card-line}
+      stroke-width: 1
+      border-radius: 8
+      font-size: 15
+      font-color: ${ink}
+    }
+  }
+
+  # 段階のある層：番号が大きいほど濃くする（順序を濃淡で表す）
+  layer-1: { shape: rectangle; width: 220; height: 80; style: { fill: ${layer-1-bg}; stroke: ${layer-1}; stroke-width: 2; border-radius: 8; font-size: 15; bold: true; font-color: ${ink} } }
+  layer-2: { shape: rectangle; width: 220; height: 80; style: { fill: ${layer-2-bg}; stroke: ${layer-2}; stroke-width: 2; border-radius: 8; font-size: 15; bold: true; font-color: ${ink} } }
+  layer-3: { shape: rectangle; width: 220; height: 80; style: { fill: ${layer-3-bg}; stroke: ${layer-3}; stroke-width: 2; border-radius: 8; font-size: 15; bold: true; font-color: ${ink} } }
+
+  # 強調する1つの箱
+  focus: { shape: rectangle; width: 220; height: 80; style: { fill: ${accent}; stroke: ${accent}; border-radius: 8; font-size: 15; bold: true; font-color: "#ffffff" } }
+
+  # データの流れ（実線）
+  flow: { style: { stroke: ${line}; stroke-width: 2; font-size: 15; font-color: ${muted} } }
+
+  # 制御・起動（点線）
+  control: { style: { stroke: ${ctl}; stroke-width: 2; stroke-dash: 4; font-size: 15; font-color: ${muted} } }
+}

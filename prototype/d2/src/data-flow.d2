@@ -1,0 +1,35 @@
+# データの流れ：ソースからダッシュボードまで
+# 伝えたいこと：生データはCloud Storageを経て、BigQuery内で3層に磨かれる
+# 要素数：8
+
+...@../theme/style.d2
+
+direction: down
+
+sources: データソース {
+  class: group
+  direction: right
+  pg: "PostgreSQL\nアプリのDB" {class: service; icon: ../icons/postgresql.svg}
+  ga: "Google Analytics\nアクセスログ" {class: service; icon: ../icons/google-analytics.svg}
+  sheets: "Google Sheets\n手入力のマスタ" {class: service; icon: ../icons/google-sheets.svg}
+}
+
+gcs: "Cloud Storage\n生データを保存" {class: service; icon: ../icons/cloud-storage.svg}
+
+bq: BigQuery {
+  class: group
+  direction: right
+  bronze: "Bronze\n生データの複製" {class: layer-1}
+  silver: "Silver\n型・重複を整形" {class: layer-2}
+  gold: "Gold\n集計・指標" {class: layer-3}
+  bronze -> silver: dbt {class: flow}
+  silver -> gold: dbt {class: flow}
+}
+
+looker: "Looker\nダッシュボード" {class: service; icon: ../icons/looker.svg}
+
+sources.pg -> gcs: {class: flow}
+sources.ga -> gcs: {class: flow}
+sources.sheets -> gcs: {class: flow}
+gcs -> bq.bronze: ロード {class: flow}
+bq.gold -> looker: 参照 {class: flow}
