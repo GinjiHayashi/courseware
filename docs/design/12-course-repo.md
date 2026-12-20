@@ -101,19 +101,22 @@ website:
 | 入れるもの | 方法 | 目的 |
 | --- | --- | --- |
 | Quarto・D2・Manim・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
-| Claude Code | Dev Container Feature で入れる | コンテナの中で教材を作り、質問しながら学ぶ |
-| サインインの情報 | 名前付きボリュームに保存する | コンテナを作り直しても再サインインしない |
+| Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
+| Claude Code | Dev Container Feature で入れる。版は固定せず、最新版を使う | コンテナの中で教材を作り、質問しながら学ぶ |
+| サインインの情報 | `~/.claude` を教材ごとの名前付きボリュームに保存し、`CLAUDE_CONFIG_DIR` で設定の保存先もそこに向ける | コンテナを作り直しても再サインインしない。教材どうしで設定や会話の履歴が混ざらない |
 | `courseware` プラグイン | `.claude/settings.json` に登録する | リポジトリを開いた人が同じスキルを使える |
 | QuartoのVS Code拡張 | `devcontainer.json` で指定する | プレビューに使う |
 | Git | 土台のイメージに含める | 版の管理 |
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
 | `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
-| `gh` の認証 | `~/.config/gh` を名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
+| `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
 | Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行と書体の取得 |
 
-プラグインの開発も、同じ定義のコンテナで行います。教材と同じ環境で試すことで、手元とコンテナの違いによる不具合を防ぐためです。開発用の追加は、手元のプラグインのフォルダを読み込む設定（環境変数 `CLAUDE_CODE_PLUGIN_DIRS`）だけにします。
+D2はコマンド版をDockerfileで入れ、D2.jsはキットの `package.json` で版を固定します。Node.jsのFeatureはDockerfileの処理の後に入るため、D2.jsはDockerfileでは入れられません。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
 
-Claudeの隔離は主目的にしません。Claudeが実行するコマンドはコンテナの中で動きますが、リポジトリのファイルは手元と共有されるためです（[公式：開発コンテナ](https://code.claude.com/docs/en/devcontainer)）。
+プラグインの開発も、同じ定義のコンテナで行います。教材と同じ環境で試すことで、手元とコンテナの違いによる不具合を防ぐためです。Dockerfileはひな形のものを直接参照し、開発用の追加は、手元のプラグインのフォルダを読み込む設定（環境変数 `CLAUDE_CODE_PLUGIN_DIRS`）だけにします。
+
+Claudeの隔離は主目的にしません。Claudeが実行するコマンドはコンテナの中で動きますが、リポジトリのファイルは手元と共有されるためです（[公式：開発コンテナ](https://code.claude.com/docs/en/devcontainer)）。隔離のためのDocker Sandboxesは併用しません。公式ドキュメントに、devcontainerとの併用もWSL2での対応も記載がないためです（2026-12-20に確認。実機では試していません）。
 
 学習中の質問には、教材リポジトリの `CLAUDE.md` に書いた決まりで答えます。ページと `library/sources/` を根拠にし、出典を示す決まりです。質問のための専用スキルは設けません。
 
