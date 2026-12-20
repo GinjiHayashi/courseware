@@ -50,16 +50,13 @@
 - 残した課題は `docs/backlog.md` に書いた（ライセンス、目録の登録にSSHが使われる点）
 - 次は段階1-2（開発環境：devcontainer）。1-2以降はコンテナの中で進める
 
-## 段階1-2：開発環境（途中、2026-12-20）
+## 段階1-2：開発環境（2026-12-20）
 
-- 定義は `plugins/courseware/templates/devcontainer/`（教材のひな形）と `.devcontainer/`（このリポジトリ用。Dockerfileはひな形を直接参照）。作業ブランチは `step/1-2-devcontainer`
+- 定義は `plugins/courseware/templates/devcontainer/`（教材のひな形）と `.devcontainer/`（このリポジトリ用。Dockerfileはひな形を直接参照）（PR #9）
 - 設計書に、Playwrightの追加、サインイン情報を教材ごとに分けること、Docker Sandboxesを使わないことを書いた
 - 手元のWSL2からコマンドでビルドし、各道具の版、日本語入りのQuarto・D2・Manimの出力、Chromium、手元のプラグインの読み込みを確かめた。イメージは約7GB
 - 書体は、標準と太字に分けたファイルを入れる。配布元の可変フォントのままだと、D2の文字が極細になるため
 - 目録は、SSHの鍵がないコンテナでも登録できた。`GinjiHayashi/ghayashi-plugins` の形では自動でHTTPSに切り替わり、`https://` のURLでも登録できる
-
-残りの確認（コンテナの中の新しいセッションで行う）
-
-1. `/courseware:new` が応答する（VS Code拡張）
-2. `gh auth login` のあと、`git push` と `gh` が動く。このブランチのpushとプルリクエストの作成で確かめる
-3. コンテナを作り直しても、Claude Codeと `gh` のサインインが残る
+- コンテナの中で、`/courseware:new` の応答（VS Code拡張）、`git push` と `gh` によるプルリクエストの作成を確かめた
+- コンテナを作り直しても、Claude Codeと `gh` のサインイン、Claude Codeの会話の履歴が残った
+- 次は段階1-3（キット：トークンとテーマ）
