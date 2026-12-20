@@ -42,6 +42,49 @@ title: DNSの名前解決
 
 ## キャッシュの働き {#cache}
 """
+MATERIALS = "_plan/materials.md"
+MAP = "_plan/knowledge-map.md"
+UNITS = "_plan/units.md"
+LIBRARIES = "_plan/libraries.md"
+PLAN = {
+    MATERIALS: """\
+# 素材の棚卸し
+
+| ID | 素材 | 出どころ | 扱い |
+| --- | --- | --- | --- |
+| M1 | 名前解決の流れ | dns.md | 必ず入れる |
+| M2 | 用語の由来 | dns.md | 任意 |
+| M3 | DNSの歴史 | dns.md | 入れない |
+""",
+    MAP: """\
+# 知識マップ
+
+| ID | 概念 | 説明 | 前提 |
+| --- | --- | --- | --- |
+| C1 | IPアドレス | 通信先を表す番号 | — |
+| C2 | ドメイン名 | 人が読める名前 | C1 |
+| C3 | 名前解決 | 名前から番号を調べる | C1、C2 |
+""",
+    UNITS: """\
+# ユニット一覧
+
+| 章 | 説明 |
+| --- | --- |
+| 基礎 | 番号を学びます。 |
+| 名前解決 | 名前を学びます。 |
+
+| ID | タイトル | 章 | 狙い | 概念 | 素材 | 優先度 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 02-ip | IPアドレス | 基礎 | 番号を読める | C1 | — | 中 |
+| 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C2、C3 | M1 | 高 |
+""",
+    LIBRARIES: """\
+# ライブラリの一覧
+
+| ライブラリ | 用途 | 使うユニット | ライセンス |
+| --- | --- | --- | --- |
+""",
+}
 
 # 名前、ファイル、置き換える前、置き換えた後、出るはずの知らせ
 BROKEN = [
@@ -66,6 +109,25 @@ BROKEN = [
     ("番号で書いた節", UNIT, "section: 問い合わせの流れ", "section: 2", "section には文字を"),
     ("ない図のデータ", UNIT, "manim, status: todo, section: キャッシュの働き, data: F2", "manim, status: todo, section: キャッシュの働き, data: F9", "F3 の data は"),
     ("存在しない演習", UNIT, "[dig-trace]", "[dig-test]", "「dig-test」が handson/ にありません"),
+    ("棚卸し：決まりにない扱い", MATERIALS, "| 任意 |", "| 保留 |", "M2 の扱い の「保留」は"),
+    ("棚卸し：IDの重複", MATERIALS, "| M2 |", "| M1 |", "ID「M1」が重複"),
+    ("棚卸し：IDの形", MATERIALS, "| M2 |", "| 2 |", "ID「2」の形が"),
+    ("棚卸し：列の名前", MATERIALS, "| 出どころ |", "| 出典 |", "表がありません"),
+    ("棚卸し：列の数", MATERIALS, "| dns.md | 任意 |", "| 任意 |", "2行目は、列の数が"),
+    ("棚卸し：空の欄", MATERIALS, "| 用語の由来 |", "| |", "M2 の素材が空です"),
+    ("知識マップ：ない前提", MAP, "C1、C2", "C1、C9", "C3 の前提「C9」が"),
+    ("知識マップ：前提の輪", MAP, "| 通信先を表す番号 | — |", "| 通信先を表す番号 | C3 |", "前提が輪になっています"),
+    ("ユニット一覧：必ず入れる素材の漏れ", UNITS, "| C2、C3 | M1 |", "| C2、C3 | M2 |", "必ず入れる素材「M1 名前解決の流れ」"),
+    ("ユニット一覧：入れない素材", UNITS, "| C2、C3 | M1 |", "| C2、C3 | M1、M3 |", "素材「M3」は「入れない」"),
+    ("ユニット一覧：ない素材", UNITS, "| C2、C3 | M1 |", "| C2、C3 | M1、M8 |", "素材「M8」が materials.md に"),
+    ("ユニット一覧：前提の逆転", UNITS, "| C1 | — | 中 |\n| 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C2、C3 |",
+     "| C2 | — | 中 |\n| 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C1、C3 |", "前提「C1」が、あとの 03-dns に"),
+    ("ユニット一覧：概念の漏れ", UNITS, "| C2、C3 |", "| C3 |", "概念「C2 ドメイン名」が、どのユニットにも"),
+    ("ユニット一覧：概念の重複", UNITS, "| C2、C3 |", "| C1、C2、C3 |", "概念「C1」が 02-ip と 03-dns の両方"),
+    ("ユニット一覧：ない章", UNITS, "| IPアドレス | 基礎 |", "| IPアドレス | 入門 |", "章「入門」が、章の表に"),
+    ("ユニット一覧：決まりにない優先度", UNITS, "| 高 |", "| 1 |", "03-dns の優先度 の「1」は"),
+    ("ユニット一覧：IDの形", UNITS, "| 02-ip |", "| ip |", "ID「ip」の形が"),
+    ("ユニット一覧：表にないユニット", UNITS, "| 03-dns |", "| 04-dns |", "lecture/03-dns が、ユニットの表に"),
 ]
 failures = []
 
@@ -84,6 +146,13 @@ def assemble(work):
     (work / "handson/dig-trace").mkdir(parents=True)
     (work / UNIT).write_text(UNIT_TEXT, encoding="utf-8")
     (work / PAGE).write_text(PAGE_TEXT, encoding="utf-8")
+    for name, text in PLAN.items():
+        (work / name).write_text(text, encoding="utf-8")
+
+
+def remove_plan(work):
+    for name in PLAN:
+        (work / name).unlink()
 
 
 def run(work):
@@ -115,6 +184,8 @@ def rejects(base, work, label, change, message):
 def add_unit_template(work):
     shutil.copytree(PLUGIN / "templates/unit", work / "lecture/04-cdn")
     replace(work / "lecture/04-cdn/_unit.yml", "00-unit-name", "04-cdn")
+    with (work / UNITS).open("a", encoding="utf-8") as file:
+        file.write("| 04-cdn | CDN | 名前解決 | 役割を説明できる | — | — | 低 |\n")
 
 
 def main():
@@ -126,7 +197,8 @@ def main():
         print("\n受け付ける")
         good = [
             ("正しい教材", lambda w: None),
-            ("ひな形だけの教材", lambda w: [shutil.rmtree(w / x) for x in ("lecture", "handson")]),
+            ("ひな形だけの教材", lambda w: [remove_plan(w), *(shutil.rmtree(w / x) for x in ("lecture", "handson"))]),
+            ("計画の資料がまだない教材", remove_plan),
             ("ユニットのひな形", add_unit_template),
             ("本文の前の段階では、見出しと演習がなくてよい", lambda w: [
                 replace(w / UNIT, "stage: review", "stage: outline"), (w / PAGE).unlink(), shutil.rmtree(w / "handson")]),
@@ -145,6 +217,11 @@ def main():
             ("状態ファイルがないユニット", lambda w: (w / UNIT).unlink(), "_unit.yml: ファイルがありません"),
             ("空の状態ファイル", lambda w: (w / UNIT).write_text(""), "「項目: 値」の形で"),
             ("全体の状態ファイルがない", lambda w: (w / COURSE).unlink(), "course.yml: ファイルがありません"),
+            *((f"{made_in} のあとに {Path(name).name} がない", lambda w, n=name, s=after: [
+                (w / n).unlink(), replace(w / COURSE, "stage: initialized", f"stage: {s}")], f"{name}: ファイルがありません")
+              for (name, made_in, _), after in (
+                  (check_contract.MATERIALS, "knowledge-map"), (check_contract.CONCEPTS, "units"),
+                  (check_contract.UNITS, "libraries"), (check_contract.LIBRARIES, "done"))),
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),
@@ -161,6 +238,11 @@ def main():
     for key, values in (("type", check_contract.FIGURE_TYPES), ("status", check_contract.FIGURE_STATUSES)):
         row = re.search(rf"^\| `{key}` \|(.*)\|$", text, re.M)[1]
         report(re.findall(r"`([^`]+)`", row) == values, f"図の {key}")
+    guides = PLUGIN / "skills/outline/references"
+    for name, _, columns in (check_contract.MATERIALS, check_contract.CONCEPTS, check_contract.CHAPTERS,
+                             check_contract.UNITS, check_contract.LIBRARIES):
+        guide = (guides / Path(name).name).read_text(encoding="utf-8")
+        report(check_contract.read_table(guide, columns) is not None, f"{Path(name).name} の列", "、".join(columns))
     example = re.search(r"```yaml\n(id: .*?)```", text, re.S)[1]
     report(example.replace("stage: figures", "stage: review") == UNIT_TEXT, "説明の例が、受け付ける例と同じ")
 

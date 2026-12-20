@@ -18,11 +18,22 @@ COURSE_STAGES = ["initialized", "sources", "ingest", "materials", "knowledge-map
 UNIT_STAGES = ["outline", "draft", "figures", "handson", "review", "done"]
 FIGURE_TYPES = ["svg", "js", "manim"]
 FIGURE_STATUSES = ["todo", "draft", "approved"]
+MATERIAL_USES = ["必ず入れる", "任意", "入れない"]
+PRIORITIES = ["高", "中", "低"]
+# 計画の資料と、それを作る段階、表の列
+MATERIALS = ("_plan/materials.md", "materials", ["ID", "素材", "出どころ", "扱い"])
+CONCEPTS = ("_plan/knowledge-map.md", "knowledge-map", ["ID", "概念", "説明", "前提"])
+CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
+UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
+LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
 UNIT_NAME = re.compile(rf"\d{{2}}-{WORDS}")
 HANDSON_NAME = re.compile(WORDS)
 FIGURE_ID = re.compile(r"F[1-9]\d*")
+
+MATERIAL_ID = re.compile(r"M[1-9]\d*")
+CONCEPT_ID = re.compile(r"C[1-9]\d*")
 
 
 class Checker:
@@ -73,6 +84,7 @@ class Checker:
         return []
 
     def course(self):
+        """教材全体の状態を調べ、いまの段階を返す。"""
         for name in REQUIRED:
             if not (self.root / name).is_file():
                 self.add(self.root / name, "ファイルがありません")
@@ -82,6 +94,102 @@ class Checker:
             self.keys(path, data, ["title", "stage"])
             self.text(path, data, "title")
             self.choice(path, data, "stage", COURSE_STAGES)
+            if data.get("stage") in COURSE_STAGES:
+                return data["stage"]
+        return COURSE_STAGES[0]
+
+    def table(self, spec, stage, pattern=None):
+        """計画の資料から表を読み、行の一覧を返す。まだ作っていなければ None を返す。"""
+        name, made_in, columns = spec
+        path = self.root / name
+        if not path.is_file():
+            if COURSE_STAGES.index(stage) > COURSE_STAGES.index(made_in):
+                self.add(path, "ファイルがありません")
+            return None
+        rows = read_table(path.read_text(encoding="utf-8"), columns)
+        if rows is None:
+            self.add(path, f"表がありません。列は {'、'.join(columns)} の順にしてください")
+            return None
+        key, seen = columns[0], set()
+        for number, row in enumerate(rows, 1):
+            if len(row) != len(columns):
+                self.add(path, f"「{key}」の表の{number}行目は、列の数が合いません")
+                continue
+            value = row[key]
+            if value in seen:
+                self.add(path, f"{key}「{value}」が重複しています")
+            seen.add(value)
+            if pattern and not pattern.fullmatch(value):
+                self.add(path, f"{key}「{value}」の形が決まりに合いません")
+            for column in columns:
+                if not row[column]:
+                    self.add(path, f"{value or f'{number}行目'} の{column}が空です。ないときは — と書いてください")
+        return [row for row in rows if len(row) == len(columns)]
+
+    def plan(self, stage):
+        """棚卸し、知識マップ、ユニット一覧のつながりを調べる。"""
+        materials = self.table(MATERIALS, stage, MATERIAL_ID)
+        concepts = self.table(CONCEPTS, stage, CONCEPT_ID)
+        chapters = self.table(CHAPTERS, stage)
+        units = self.table(UNITS, stage, UNIT_NAME)
+        self.table(LIBRARIES, stage)
+
+        for row in materials or []:
+            self.choice(self.root / MATERIALS[0], row, "扱い", MATERIAL_USES, f"{row['ID']} の")
+        if concepts is not None:
+            path = self.root / CONCEPTS[0]
+            known = {row["ID"] for row in concepts}
+            for row in concepts:
+                for need in split(row["前提"]):
+                    if need not in known:
+                        self.add(path, f"{row['ID']} の前提「{need}」が表にありません")
+            for loop in find_loops({row["ID"]: split(row["前提"]) for row in concepts}):
+                self.add(path, f"前提が輪になっています：{' → '.join(loop)}")
+        if units is not None:
+            self.units(units, materials, concepts, chapters)
+
+    def units(self, units, materials, concepts, chapters):
+        path = self.root / UNITS[0]
+        for row in units:
+            self.choice(path, row, "優先度", PRIORITIES, f"{row['ID']} の")
+            if chapters is not None and row["章"] not in [c["章"] for c in chapters]:
+                self.add(path, f"{row['ID']} の章「{row['章']}」が、章の表にありません")
+
+        if materials is not None:
+            uses = {row["ID"]: row["扱い"] for row in materials}
+            placed = [(row["ID"], item) for row in units for item in split(row["素材"])]
+            for unit, item in placed:
+                if item not in uses:
+                    self.add(path, f"{unit} の素材「{item}」が materials.md にありません")
+                elif uses[item] == "入れない":
+                    self.add(path, f"{unit} の素材「{item}」は「入れない」に決めたものです")
+            for row in materials:
+                if row["扱い"] == "必ず入れる" and row["ID"] not in [item for _, item in placed]:
+                    self.add(path, f"必ず入れる素材「{row['ID']} {row['素材']}」が、どのユニットにもありません")
+
+        if concepts is not None:
+            known = {row["ID"]: row for row in concepts}
+            place = {}  # 概念のID: 何番目のユニットで説明するか
+            for number, row in enumerate(units):
+                for item in split(row["概念"]):
+                    if item not in known:
+                        self.add(path, f"{row['ID']} の概念「{item}」が knowledge-map.md にありません")
+                    elif item in place:
+                        self.add(path, f"概念「{item}」が {units[place[item]]['ID']} と {row['ID']} の両方にあります")
+                    else:
+                        place[item] = number
+            for item, row in known.items():
+                if item not in place:
+                    self.add(path, f"概念「{item} {row['概念']}」が、どのユニットにもありません")
+                    continue
+                for need in split(row["前提"]):
+                    if place.get(need, -1) > place[item]:
+                        self.add(path, f"{units[place[item]]['ID']} の概念「{item}」の前提「{need}」が、あとの {units[place[need]]['ID']} に出てきます")
+
+        listed = [row["ID"] for row in units]
+        for folder in folders(self.root / "lecture"):
+            if folder.name not in listed:
+                self.add(path, f"lecture/{folder.name} が、ユニットの表にありません")
 
     def handson(self):
         for folder in folders(self.root / "handson"):
@@ -145,11 +253,49 @@ class Checker:
                     self.add(path, f"{where}data は、このページの図のIDから始まるパスで書いてください（例：F2/data.json）")
 
     def run(self):
-        self.course()
+        self.plan(self.course())
         self.handson()
         for folder in folders(self.root / "lecture"):
             self.unit(folder)
         return self.problems
+
+
+def read_table(text, columns):
+    """見出し行が columns と同じ表を探し、行を {列: 値} の一覧にして返す。なければ None を返す。"""
+    rows = None
+    for line in text.splitlines():
+        line = line.strip()
+        cells = [cell.strip() for cell in line.strip("|").split("|")] if line.startswith("|") else None
+        if rows is None:
+            if cells == columns:
+                rows = []
+        elif cells is None:
+            break
+        elif not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
+            rows.append(dict(zip(columns, cells)) if len(cells) == len(columns) else {columns[0]: cells[0]})
+    return rows
+
+
+def split(text):
+    """「C1、C2」を一覧にする。「—」は、なしを表す。"""
+    return [item.strip() for item in re.split(r"[、,]", text) if item.strip() not in ("", "—", "-")]
+
+
+def find_loops(needs):
+    """前提をたどって、輪になっているところを返す。"""
+    loops, done = [], set()
+
+    def follow(item, trail):
+        if item in trail:
+            loops.append(trail[trail.index(item):] + [item])
+        elif item not in done:
+            for need in needs.get(item, []):
+                follow(need, trail + [item])
+            done.add(item)
+
+    for item in needs:
+        follow(item, [])
+    return loops
 
 
 def folders(parent):
