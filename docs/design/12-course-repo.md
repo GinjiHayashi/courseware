@@ -105,6 +105,13 @@ website:
 | サインインの情報 | 名前付きボリュームに保存する | コンテナを作り直しても再サインインしない |
 | `courseware` プラグイン | `.claude/settings.json` に登録する | リポジトリを開いた人が同じスキルを使える |
 | QuartoのVS Code拡張 | `devcontainer.json` で指定する | プレビューに使う |
+| Git | 土台のイメージに含める | 版の管理 |
+| Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
+| `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
+| `gh` の認証 | `~/.config/gh` を名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
+| Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行と書体の取得 |
+
+プラグインの開発も、同じ定義のコンテナで行います。教材と同じ環境で試すことで、手元とコンテナの違いによる不具合を防ぐためです。開発用の追加は、手元のプラグインのフォルダを読み込む設定（環境変数 `CLAUDE_CODE_PLUGIN_DIRS`）だけにします。
 
 Claudeの隔離は主目的にしません。Claudeが実行するコマンドはコンテナの中で動きますが、リポジトリのファイルは手元と共有されるためです（[公式：開発コンテナ](https://code.claude.com/docs/en/devcontainer)）。
 

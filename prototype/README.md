@@ -18,7 +18,7 @@
 | --- | --- |
 | `page-theme/base.scss` | 色と書体の変数。Quartoのテーマ指定では最後に並べる |
 | `page-theme/course.scss` | 決定済みの見た目。比較用の案（用語リンクの `.t-a`〜`.t-e` など）も残っている。採用は `.t-b` |
-| `page-theme/github-light-default.theme` | 色の値は未確認。段階1-2で公式の定義と照合する |
+| `page-theme/github-light-default.theme` | 色の値は未確認。段階1-3で公式の定義と照合する |
 | `page-theme/sidebar-numbering.css` | サイドバーの番号付け（採用した案） |
 | `page-theme/fonts.md` | 書体の取得方法。書体のファイルはnpmから取り直す |
 | `d2/tools/mkfont.py` | 試作環境の書体のパスに依存している |
