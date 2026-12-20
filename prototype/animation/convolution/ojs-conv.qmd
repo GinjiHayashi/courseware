@@ -1,0 +1,92 @@
+```{ojs}
+//| echo: false
+viewof kname = Inputs.radio(["縦の境界", "横の境界", "ぼかし"], {label: "カーネル", value: "縦の境界"})
+viewof stride = Inputs.radio([1, 2], {label: "ストライド", value: 1})
+viewof pad = Inputs.radio([0, 1], {label: "パディング", value: 0})
+```
+
+```{ojs}
+//| echo: false
+X = [
+  [1, 1, 1, 5, 5, 5],
+  [1, 1, 1, 5, 5, 5],
+  [1, 1, 2, 5, 5, 4],
+  [1, 1, 1, 5, 5, 5],
+  [1, 2, 1, 5, 4, 5],
+  [1, 1, 1, 5, 5, 5]
+]
+KERNELS = ({
+  "縦の境界": [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]],
+  "横の境界": [[-1, -1, -1], [0, 0, 0], [1, 1, 1]],
+  "ぼかし": [[1/9, 1/9, 1/9], [1/9, 1/9, 1/9], [1/9, 1/9, 1/9]]
+})
+K = KERNELS[kname]
+N = 6
+O = Math.floor((N + 2 * pad - 3) / stride) + 1
+val = (r, c) => (r < 0 || c < 0 || r >= N || c >= N) ? 0 : X[r][c]
+fmt = v => Number.isInteger(v) ? String(v) : v.toFixed(1)
+Y = Array.from({length: O}, (_, i) => Array.from({length: O}, (_, j) => {
+  let s = 0
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) s += val(i * stride - pad + a, j * stride - pad + b) * K[a][b]
+  return Math.round(s * 100) / 100
+}))
+```
+
+```{ojs}
+//| echo: false
+viewof pos = Inputs.range([1, O * O], {step: 1, value: 1, label: "カーネルの位置"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const cs = 34, gap = 3, M = N + 2 * pad, step = cs + gap, ns = "http://www.w3.org/2000/svg";
+  const r0 = Math.floor((pos - 1) / O) * stride, c0 = ((pos - 1) % O) * stride;
+  const ox = Math.floor((pos - 1) / O), oy = (pos - 1) % O;
+  const maxAbs = Math.max(...Y.flat().map(Math.abs), 1e-9);
+  function panel(cols, rows, caption, drawCells) {
+    const W = cols * step + 8, H = rows * step + 30;
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `-4 0 ${W} ${H}`);
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("class", "ojs-conv");
+    const add = (tag, at) => { const e = document.createElementNS(ns, tag); for (const k in at) e.setAttribute(k, at[k]); svg.append(e); return e; };
+    add("text", {x: 0, y: 14, class: "cap"}).textContent = caption;
+    const cell = (c, r, text, cls, op) => {
+      const x = c * step, y = 24 + r * step;
+      const rect = add("rect", {x, y, width: cs, height: cs, rx: 5, class: cls});
+      if (op !== undefined) rect.setAttribute("fill-opacity", op);
+      const hi = op !== undefined && op > 0.5 && (cls === "pos" || cls === "neg");
+      add("text", {x: x + cs / 2, y: y + cs / 2 + 5, class: "num " + cls + (hi ? " hi" : "")}).textContent = text;
+    };
+    drawCells(cell, add);
+    return svg;
+  }
+  const pIn = panel(M, M, pad ? "入力（周りを0で埋める）" : "入力（6×6）", (cell, add) => {
+    for (let r = 0; r < M; r++) for (let c = 0; c < M; c++) {
+      const isPad = r < pad || c < pad || r >= N + pad || c >= N + pad;
+      const v = val(r - pad, c - pad);
+      cell(c, r, v, isPad ? "pad" : "in", isPad ? 0 : 0.05 + v * 0.06);
+    }
+    add("rect", {x: c0 * step - 2, y: 24 + r0 * step - 2, width: 3 * step + 1, height: 3 * step + 1, rx: 6, class: "win"});
+  });
+  const pK = panel(3, 3, "カーネル", cell => K.forEach((row, r) => row.forEach((w, c) => cell(c, r, w === 1/9 ? "1/9" : w, "ker"))));
+  const pOut = panel(O, O, `出力（${O}×${O}）`, cell => Y.forEach((row, r) => row.forEach((v, c) => {
+    const now = r === ox && c === oy;
+    cell(c, r, fmt(v), now ? "now" : (v < 0 ? "neg" : "pos"), now ? 1 : Math.abs(v) / maxAbs * 0.75 + 0.05);
+  })));
+  return html`<div class="ojs-panels">${pIn}${pK}${pOut}</div>`;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const r0 = Math.floor((pos - 1) / O) * stride - pad, c0 = ((pos - 1) % O) * stride - pad;
+  const terms = [];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++)
+    if (K[a][b] !== 0) terms.push(`${val(r0 + a, c0 + b)}×(${K[a][b] === 1/9 ? "1/9" : K[a][b]})`);
+  const y = Y[Math.floor((pos - 1) / O)][(pos - 1) % O];
+  return html`<p class="ojs-calc">位置 ${pos} / ${O * O}：${terms.join(" + ")} = <b>${fmt(y)}</b></p>`;
+}
+```

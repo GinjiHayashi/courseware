@@ -1,0 +1,91 @@
+---
+title: 部品の候補（2）
+toc: false
+page-layout: full
+sidebar: false
+---
+
+## 1. 直線などに使う黒系の基準色
+
+::::: {.pgrid}
+:::: {.fg}
+[N1：濃い灰色 #343a40]{.cap}
+
+<img src="parts-img/neutral-N1.svg">
+::::
+:::: {.fg}
+[N2：中間灰色 #495057]{.cap}
+
+<img src="parts-img/neutral-N2.svg">
+::::
+:::: {.fg}
+[N3：淡い灰色 #6c757d]{.cap}
+
+<img src="parts-img/neutral-N3.svg">
+::::
+:::::
+
+## 2. 色分けの候補
+
+::::: {.pgrid .pgrid4}
+:::: {.fg}
+[P1 単色の濃淡]{.cap}
+
+```{=html}
+<div class="swatch"><span style="background:#0047ab">#0047ab</span><span style="background:#739ad1">#739ad1</span><span style="background:#b2c8e6">#b2c8e6</span><span style="background:#adb5bd">#adb5bd</span></div>
+```
+
+<img src="parts-img/pal-1.svg">
+::::
+:::: {.fg}
+[P2 ベースカラー＋落ち着いた補色]{.cap}
+
+```{=html}
+<div class="swatch"><span style="background:#0047ab">#0047ab</span><span style="background:#d9822b">#d9822b</span><span style="background:#2a9d8f">#2a9d8f</span><span style="background:#9a6fb0">#9a6fb0</span></div>
+```
+
+<img src="parts-img/pal-2.svg">
+::::
+:::: {.fg}
+[P3 色覚の多様性に配慮]{.cap}
+
+```{=html}
+<div class="swatch"><span style="background:#0072b2">#0072b2</span><span style="background:#e69f00">#e69f00</span><span style="background:#009e73">#009e73</span><span style="background:#cc79a7">#cc79a7</span></div>
+```
+
+<img src="parts-img/pal-3.svg">
+::::
+:::::
+
+## 3. 操作バー（3案を組み合わせ）と表記の違い
+
+::::: {.pgrid .pgrid4 .st-c}
+:::: {}
+[A：日本語]{.cap}
+
+```{=html}
+<div class="st"><div class="dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button title="最初へ">最初</button><button title="前へ">前へ</button><button class="pri" title="再生">再生</button><button title="次へ">次へ</button><input type="range" min="1" max="5" value="3" style="flex:1;accent-color:var(--bs-primary)"><span class="cnt" style="margin-left:0">3 / 5</span></div></div>
+```
+::::
+:::: {}
+[B：英語]{.cap}
+
+```{=html}
+<div class="st"><div class="dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button title="最初へ">Reset</button><button title="前へ">Prev</button><button class="pri" title="再生">Play</button><button title="次へ">Next</button><input type="range" min="1" max="5" value="3" style="flex:1;accent-color:var(--bs-primary)"><span class="cnt" style="margin-left:0">3 / 5</span></div></div>
+```
+::::
+:::: {}
+[C：記号（Unicode）]{.cap}
+
+```{=html}
+<div class="st"><div class="dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button title="最初へ">⏮</button><button title="前へ">‹</button><button class="pri" title="再生">▶</button><button title="次へ">›</button><input type="range" min="1" max="5" value="3" style="flex:1;accent-color:var(--bs-primary)"><span class="cnt" style="margin-left:0">3 / 5</span></div></div>
+```
+::::
+:::: {}
+[D：アイコン（マウスを重ねると名前を表示）]{.cap}
+
+```{=html}
+<div class="st"><div class="dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button class="ic" title="最初へ"><i class="bi bi-skip-start-fill"></i></button><button class="ic" title="前へ"><i class="bi bi-chevron-left"></i></button><button class="pri ic" title="再生"><i class="bi bi-play-fill"></i></button><button class="ic" title="次へ"><i class="bi bi-chevron-right"></i></button><input type="range" min="1" max="5" value="3" style="flex:1;accent-color:var(--bs-primary)"><span class="cnt" style="margin-left:0">3 / 5</span></div></div>
+```
+::::
+:::::

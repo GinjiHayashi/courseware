@@ -1,0 +1,199 @@
+<div class="viz" id="mlp">
+  <div class="viz-controls">
+    <button type="button" data-act="prev">◀ 前へ</button>
+    <button type="button" data-act="play" class="primary">▶ 再生</button>
+    <button type="button" data-act="next">次へ ▶</button>
+    <button type="button" data-act="reset">最初から</button>
+  </div>
+  <div class="mlp-head">
+    <div class="mlp-steps" data-steps></div>
+    <svg data-net viewBox="0 0 220 150" class="mlp-net" aria-hidden="true"></svg>
+  </div>
+  <div class="mlp-stage">
+    <svg data-plot viewBox="0 0 640 400" role="img" aria-label="各層の出力の散布図"></svg>
+  </div>
+  <div class="calc" data-text aria-live="polite"></div>
+</div>
+
+<script>
+{
+  const D = __MLP_DATA__;
+  const root = document.getElementById('mlp');
+  const $ = s => root.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const sig = z => 1 / (1 + Math.exp(-z));
+  const [W, b, w, c] = [D.W1, D.b1, D.w2, D.b2];
+  const f = v => (v >= 0 ? ' ' : '') + v.toFixed(2);
+
+  // 各段階の座標。1次元の段階は、縦方向に点をずらして重なりを避ける
+  const jit = i => ((i * 37) % 80) / 80 * 1.2 - 0.6;
+  const lin1 = p => [W[0][0] * p[0] + W[0][1] * p[1] + b[0], W[1][0] * p[0] + W[1][1] * p[1] + b[1]];
+  const stagesOf = (p, i) => {
+    const z = lin1(p), h = z.map(sig), u = w[0] * h[0] + w[1] * h[1] + c, y = sig(u);
+    return [p, z, h, [u, jit(i)], [y, jit(i)]];
+  };
+  const P = D.points.map((p, i) => ({ cls: p[2], st: stagesOf(p, i) }));
+
+  // 入力空間の格子線（各段階へ写す）
+  const lines = [];
+  for (let k = -3; k <= 3; k++) {
+    const a = [], bb = [];
+    for (let t = -3; t <= 3.0001; t += 0.1) { a.push([k, t]); bb.push([t, k]); }
+    lines.push(a, bb);
+  }
+  const mapLine = (pts, s) => pts.map(q => s === 0 ? q : s === 1 ? lin1(q) : lin1(q).map(sig));
+  const G = lines.map(l => [0, 1, 2].map(s => mapLine(l, s)));
+  const B = D.boundary.map(l => [0, 1, 2].map(s => mapLine(l, s)));
+
+  const STAGES = [
+    { name: '入力', view: [-3.2, 3.2, -3.2, 3.2], ax: ['x₁', 'x₂'],
+      text: '入力は2次元の点です。赤と青は<b>直線1本では分けられません</b>。オレンジの線は、学習したMLPの決定境界（出力0.5の線）です。' },
+    { name: '中間層：線形変換', view: [-11.5, 5, -11, 5.5], ax: ['z₁', 'z₂'],
+      text: `<b>z = Wx + b</b> で回転・拡大・平行移動します。直線は直線のままで、格子も平行なままです。<span class="mono">W = [[${f(W[0][0])}, ${f(W[0][1])}], [${f(W[1][0])}, ${f(W[1][1])}]]　b = [${f(b[0])}, ${f(b[1])}]</span>` },
+    { name: '中間層：シグモイド', view: [-0.12, 1.12, -0.12, 1.12], ax: ['h₁', 'h₂'],
+      text: '<b>h = σ(z)</b> を成分ごとに適用し、すべての値を0〜1に押し込みます。格子が曲がるのが<b>非線形変換</b>です。赤は軸の端、青は原点の角に集まり、<b>直線1本で分けられる</b>配置になりました。' },
+    { name: '出力層：線形変換', view: [-2.6, 2.6, -1.2, 1.2], ax: ['u', ''],
+      text: `<b>u = w·h + b</b> で2次元を1つの数に変えます（縦のばらつきは見やすくするためだけのものです）。<span class="mono">w = [${f(w[0])}, ${f(w[1])}]　b = ${f(c)}</span>　u = 0 の線が境界です。` },
+    { name: '出力層：シグモイド', view: [-0.08, 1.08, -1.2, 1.2], ax: ['ŷ', ''],
+      text: '<b>ŷ = σ(u)</b> で0〜1の確率にします。0.5以上を赤（クラス1）と判定します。' },
+  ];
+
+  let s = 0, from = 0, tween = 1, timer = null, raf = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerp2 = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];
+
+  // 2次元の段階は縦横の縮尺をそろえ、図の比率（640:400）に合わせて表示範囲を広げる
+  function fit(v) {
+    let [x0, x1, y0, y1] = v; const r = 640 / 400;
+    if (v === STAGES[3].view || v === STAGES[4].view) return v;
+    const w = x1 - x0, h = y1 - y0;
+    if (w / h < r) { const d = (h * r - w) / 2; x0 -= d; x1 += d; } else { const d = (w / r - h) / 2; y0 -= d; y1 += d; }
+    return [x0, x1, y0, y1];
+  }
+
+  function el(tag, at, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    parent.append(e); return e;
+  }
+
+  function draw() {
+    const t = ease(tween), a = from, bS = s;
+    const va = fit(STAGES[a].view), vb = fit(STAGES[bS].view);
+    const v = va.map((x, i) => lerp(x, vb[i], t));
+    const X = x => 20 + (x - v[0]) / (v[1] - v[0]) * 600;
+    const Y = y => 380 - (y - v[2]) / (v[3] - v[2]) * 360;
+    const svg = $('[data-plot]');
+    svg.replaceChildren();
+    // 軸
+    const axg = el('g', { class: 'axes' }, svg);
+    if (v[2] < 0 && v[3] > 0) el('line', { x1: 20, x2: 620, y1: Y(0), y2: Y(0) }, axg);
+    if (v[0] < 0 && v[1] > 0) el('line', { x1: X(0), x2: X(0), y1: 20, y2: 380 }, axg);
+    const L = STAGES[t < .5 ? a : bS].ax;
+    el('text', { x: 612, y: Math.min(372, Math.max(16, Y(0) - 8)), 'text-anchor': 'end' }, axg).textContent = L[0];
+    if (L[1]) el('text', { x: Math.min(612, Math.max(28, X(0) + 8)), y: 34 }, axg).textContent = L[1];
+
+    // 0〜1の範囲を示す枠（シグモイドの出力範囲）
+    const boxOp = (k => (k === 2 ? 1 : 0))(a) * (1 - t) + (bS === 2 ? 1 : 0) * t;
+    if (boxOp > 0.01) el('rect', { x: X(0), y: Y(1), width: X(1) - X(0), height: Y(0) - Y(1), class: 'unit', opacity: boxOp }, svg);
+
+    // 格子と境界（2次元の段階だけ。1次元に移るときは消していく）
+    const op2 = s2 => s2 <= 2 ? 1 : 0;
+    const gOp = lerp(op2(a), op2(bS), t);
+    const sa = Math.min(a, 2), sb = Math.min(bS, 2);
+    const path = pts => 'M' + pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L');
+    if (gOp > 0.01) {
+      const gg = el('g', { class: 'gridl', opacity: gOp }, svg);
+      for (const l of G) el('path', { d: path(l[sa].map((p, i) => lerp2(p, l[sb][i], t))) }, gg);
+      const bg = el('g', { class: 'bound', opacity: gOp }, svg);
+      for (const l of B) el('path', { d: path(l[sa].map((p, i) => lerp2(p, l[sb][i], t))) }, bg);
+    }
+    // 中間層の空間での境界は直線 w·h + b = 0
+    const hOp = lerp(a === 2 ? 1 : 0, bS === 2 ? 1 : 0, t);
+    if (hOp > 0.01) {
+      const p0 = [0, -c / w[1]], p1 = [-c / w[0], 0];
+      el('line', { x1: X(p0[0] + (p0[0] - p1[0]) * .3), y1: Y(p0[1] + (p0[1] - p1[1]) * .3), x2: X(p1[0] + (p1[0] - p0[0]) * .3), y2: Y(p1[1] + (p1[1] - p0[1]) * .3), class: 'bound', opacity: hOp }, svg);
+    }
+    // 1次元の段階の境界（u = 0、ŷ = 0.5）
+    const thr = k => k === 3 ? 0 : k === 4 ? 0.5 : null;
+    const tOp = lerp(thr(a) !== null ? 1 : 0, thr(bS) !== null ? 1 : 0, t);
+    if (tOp > 0.01) {
+      const xv = thr(bS) ?? thr(a), xa = thr(a) ?? xv;
+      const xx = X(lerp(xa, xv, t));
+      el('line', { x1: xx, x2: xx, y1: 24, y2: 376, class: 'bound', opacity: tOp }, svg);
+    }
+    // 点
+    const pg = el('g', { class: 'pts' }, svg);
+    for (const p of P) {
+      const q = lerp2(p.st[a], p.st[bS], t);
+      el('circle', { cx: X(q[0]), cy: Y(q[1]), r: 5, class: p.cls ? 'c1' : 'c0' }, pg);
+    }
+  }
+
+  function drawNet() {
+    const net = $('[data-net]');
+    net.replaceChildren();
+    const layer = [[ [30, 45], [30, 105] ], [ [110, 45], [110, 105] ], [ [190, 75] ]];
+    const act = s === 0 ? 0 : s <= 2 ? 1 : 2;
+    for (let l = 0; l < 2; l++) for (const p of layer[l]) for (const q of layer[l + 1])
+      el('line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: act === l + 1 ? 'on' : '' }, net);
+    const names = [['x₁', 'x₂'], ['h₁', 'h₂'], ['ŷ']];
+    layer.forEach((ps, l) => ps.forEach((p, i) => {
+      el('circle', { cx: p[0], cy: p[1], r: 17, class: act === l ? 'on' : '' }, net);
+      el('text', { x: p[0], y: p[1] + 5 }, net).textContent = names[l][i];
+    }));
+    el('text', { x: 110, y: 145, class: 'cap' }, net).textContent = '2 - 2 - 1';
+  }
+
+  function ui() {
+    $('[data-steps]').replaceChildren(...STAGES.map((st, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = `${i + 1}. ${st.name}`; b.dataset.go = i;
+      if (i === s) b.setAttribute('aria-current', 'step');
+      return b;
+    }));
+    $('[data-text]').innerHTML = STAGES[s].text;
+    $('[data-act="play"]').textContent = timer ? '⏸ 停止' : '▶ 再生';
+    drawNet();
+  }
+
+  function go(n) {
+    n = Math.max(0, Math.min(STAGES.length - 1, n));
+    if (n === s && tween === 1) return;
+    from = s; s = n; tween = 0; ui();
+    cancelAnimationFrame(raf);
+    const t0 = performance.now(), dur = reduce ? 0 : 1400;
+    const tick = now => {
+      tween = dur ? Math.min(1, (now - t0) / dur) : 1;
+      draw();
+      if (tween < 1) raf = requestAnimationFrame(tick); else { from = s; }
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function stop() { clearInterval(timer); timer = null; ui(); }
+  function play() {
+    if (timer) return stop();
+    if (s === STAGES.length - 1) { from = s = 0; tween = 1; draw(); }
+    timer = setInterval(() => { if (s >= STAGES.length - 1) return stop(); go(s + 1); }, 3200);
+    go(s + 1); ui();
+  }
+
+  root.addEventListener('click', e => {
+    const g = e.target.closest('[data-go]');
+    if (g) { if (timer) stop(); return go(+g.dataset.go); }
+    const a = e.target.closest('[data-act]')?.dataset.act;
+    if (a === 'prev') { if (timer) stop(); go(s - 1); }
+    if (a === 'next') { if (timer) stop(); go(s + 1); }
+    if (a === 'play') play();
+    if (a === 'reset') { if (timer) stop(); go(0); }
+  });
+  root.tabIndex = 0;
+  root.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { if (timer) stop(); go(s + 1); }
+    if (e.key === 'ArrowLeft') { if (timer) stop(); go(s - 1); }
+  });
+  ui(); draw();
+}
+</script>

@@ -1,0 +1,189 @@
+---
+title: 部品の候補
+toc: false
+page-layout: full
+sidebar: false
+---
+
+## 1. TL;DR の見せ方
+
+::::: {.pgrid}
+:::: {}
+[A：見出しと箇条書き（現在）]{.cap}
+
+<h4 class="demo">TL;DR</h4>
+
+- [DNS]{style="color:inherit"}は、**名前をIPアドレスに変換する**仕組みです。
+- 問い合わせは、**ルートから順に**たどります。
+::::
+:::: {}
+[B：淡い背景の囲み]{.cap}
+
+::: {.tl-b}
+[TL;DR]{.lbl}
+
+- DNSは、**名前をIPアドレスに変換する**仕組みです。
+- 問い合わせは、**ルートから順に**たどります。
+:::
+::::
+:::: {}
+[C：ラベル付きの枠]{.cap}
+
+::: {.tl-c}
+[TL;DR]{.lbl}
+
+- DNSは、**名前をIPアドレスに変換する**仕組みです。
+- 問い合わせは、**ルートから順に**たどります。
+:::
+::::
+:::::
+
+## 2. 補足の囲み
+
+::::: {.pgrid}
+:::: {}
+[A：左線と淡い背景（現在）]{.cap}
+
+::: {.nb .nb-a}
+[補足]{.t}キャッシュがあれば、途中の問い合わせは省略されます。
+:::
+::::
+:::: {}
+[B：枠線だけ]{.cap}
+
+::: {.nb .nb-b}
+[補足]{.t}キャッシュがあれば、途中の問い合わせは省略されます。
+:::
+::::
+:::: {}
+[C：灰色の背景とアイコン]{.cap}
+
+::: {.nb .nb-c}
+[i]{.ic}[キャッシュがあれば、途中の問い合わせは省略されます。]{}
+:::
+::::
+:::::
+
+## 3. 確認問題と解答
+
+::::: {.pgrid}
+:::: {.qz .qz-a}
+[A：問いと折りたたみ]{.cap}
+
+[問1　リゾルバーが最初に問い合わせるのはどのサーバーですか。]{.q}
+
+<details><summary>解答を見る</summary><div class="ans">ルートサーバーです。キャッシュがない場合に限ります。</div></details>
+::::
+:::: {.qz .qz-b}
+[B：カードとボタン]{.cap}
+
+::: {.q}
+リゾルバーが最初に問い合わせるのはどのサーバーですか。
+
+<details open><summary>解答</summary><div class="ans">ルートサーバーです。キャッシュがない場合に限ります。</div></details>
+:::
+::::
+:::: {.qz .qz-c}
+[C：番号ラベルと折りたたみ]{.cap}
+
+::: {.q}
+[Q1]{.qn}[リゾルバーが最初に問い合わせるのはどのサーバーですか。]{}
+:::
+
+<details><summary>解答を見る</summary><div class="ans">ルートサーバーです。キャッシュがない場合に限ります。</div></details>
+::::
+:::::
+
+## 4. 図と動画の枠
+
+::::: {.pgrid}
+:::: {.fg .fg-a}
+[A：枠なし・下に図番号と説明]{.cap}
+
+<img src="parts-img/graph-A.svg"><div class="fc"><span class="fn">図1</span>勉強時間と得点の関係</div>
+::::
+:::: {.fg .fg-b}
+[B：枠線・中央の説明]{.cap}
+
+<div class="box"><img src="parts-img/graph-A.svg"></div><div class="fc"><span class="fn">図1</span>勉強時間と得点の関係</div>
+::::
+:::: {.fg .fg-c}
+[C：灰色の台・左線の説明]{.cap}
+
+<div class="box"><img src="parts-img/graph-A.svg"></div><div class="fc"><span class="fn">図1</span>勉強時間と得点の関係</div>
+::::
+:::::
+
+## 5. グラフのスタイル
+
+::::: {.pgrid}
+:::: {.fg}
+[A：点がベースカラー・線が黒・格子あり]{.cap}
+
+<img src="parts-img/graph-A.svg">
+::::
+:::: {.fg}
+[B：点が灰色・線がベースカラー・格子なし]{.cap}
+
+<img src="parts-img/graph-B.svg">
+::::
+:::: {.fg}
+[C：灰色の背景に白い格子]{.cap}
+
+<img src="parts-img/graph-C.svg">
+::::
+:::::
+
+## 6. コマ送りの操作バー
+
+::::: {.pgrid}
+:::: {}
+[A：ボタンとコマ番号]{.cap}
+
+```{=html}
+<div class="st"><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button>最初</button><button>前へ</button><button class="pri">再生</button><button>次へ</button><span class="cnt">3 / 5</span></div></div>
+```
+
+::::
+:::: {.st-b}
+[B：スライダーとボタン]{.cap}
+
+```{=html}
+<div class="st"><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button class="pri">再生</button><input type="range" min="1" max="5" value="3"><span class="cnt">3 / 5</span></div></div>
+```
+
+::::
+:::: {.st-c}
+[C：進み具合のバーとボタン]{.cap}
+
+```{=html}
+<div class="st"><div class="dots"><span class="on"></span><span class="on"></span><span class="on"></span><span></span><span></span></div><div class="stage">（図の表示領域）</div><div class="desc">3. TLDサーバーに問い合わせる</div><div class="bar"><button>前へ</button><button class="pri">再生</button><button>次へ</button></div></div>
+```
+
+::::
+:::::
+
+## 7. 出典
+
+::::: {.pgrid}
+:::: {.src}
+[A：番号付き]{.cap}
+
+1. [RFC 1034: Domain Names - Concepts and Facilities](#)
+2. [IANA: Root Servers](#)
+::::
+:::: {.src}
+[B：表]{.cap}
+
+| 種類 | 出典 |
+|---|---|
+| 仕様 | [RFC 1034](#) |
+| 公式 | [IANA: Root Servers](#) |
+::::
+:::: {.src .src-c}
+[C：小さめの文字の箇条書き]{.cap}
+
+- [RFC 1034: Domain Names - Concepts and Facilities](#)
+- [IANA: Root Servers](#)
+::::
+:::::

@@ -1,0 +1,48 @@
+---
+title: "MLPの中間層で何が起きているか"
+lang: ja
+format:
+  html:
+    theme:
+      light: [cosmo, custom.scss]
+      dark: [darkly, custom-dark.scss]
+    toc: true
+    toc-title: "目次"
+    css: viz.css
+---
+
+2次元の点を、2-2-1の構成のMLP（中間層・出力層ともシグモイド）に通したとき、各層の出力がどう変わるかを可視化します。データは**直線1本では赤と青を分けられない**XOR型の配置です。
+
+## JavaScript版
+
+「次へ」で1段階ずつ、点と格子が変形していく様子を確かめられます。上の番号ボタンで、好きな段階へ移ることもできます。
+
+```{=html}
+{{< include mlp-anim.html >}}
+```
+
+::: {.callout-tip}
+## 見るポイント
+- 「2. 線形変換」では格子が平行のままです。線形変換だけでは、直線で分けられない配置は変えられません
+- 「3. シグモイド」で格子が曲がり、赤と青が直線1本で分けられる配置に変わります。これが中間層の非線形変換の役割です
+- 入力空間で2本に見えた境界（オレンジ）が、中間層の空間では直線1本になります
+:::
+
+## Manim版
+
+同じデータ・同じ重みで作った解説動画です（約28秒）。
+
+```{=html}
+<div class="method">
+<video controls playsinline preload="metadata" poster="images/mlp-poster.jpg">
+  <source src="images/mlp.mp4" type="video/mp4">
+</video>
+</div>
+```
+
+::: {.callout-note}
+## この図で使ったもの
+- データ：4つの塊からなるXOR型の2クラス、計80点（乱数で生成）
+- モデル：2-2-1のMLP。中間層・出力層ともシグモイド、交差エントロピーで学習（正解率98.8%）
+- 学習済みの重みは、JavaScript版とManim版で共通のファイルから読み込んでいます
+:::

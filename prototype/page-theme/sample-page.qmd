@@ -1,0 +1,62 @@
+---
+title: DNSの名前解決
+---
+
+## TL;DR
+
+- [DNS](/glossary.qmd#dns){.term .t-a}は、**名前をIPアドレスに変換する**仕組みです。
+- 問い合わせは、**ルートから順に**たどります。
+
+## 問い合わせの流れ
+
+リゾルバーは、ルートから順に問い合わせます。この動きを[再帰問い合わせ](/glossary.qmd#recursive-query){.term .t-a}と呼びます。結果は**TTLの秒数だけ**キャッシュされるので、2回目からは途中の問い合わせが省かれます。
+
+### 経路の確かめ方
+
+経路は `dig +trace` で確かめられます。設定ファイルは `/etc/resolv.conf` です。
+
+```bash
+dig +trace example.com
+```
+
+```{.output}
+.                 86400  IN  NS  a.root-servers.net.
+com.             172800  IN  NS  a.gtld-servers.net.
+example.com.      86400  IN  A   93.184.216.34
+```
+
+複数行のコマンドは、1つのブロックに1つだけ書きます。
+
+```bash
+docker run --rm \
+  --name resolver \
+  alpine nslookup example.com
+```
+
+### プログラムからの問い合わせ
+
+Pythonでは、標準ライブラリだけで名前を引けます。
+
+```python
+import socket
+
+def resolve(name: str) -> str:
+    """名前からIPアドレスを引く"""
+    addr = socket.gethostbyname(name)
+    return addr
+
+print(resolve("example.com"))  # 93.184.216.34
+```
+
+## サーバーの役割
+
+| 種類 | 役割 | 例 |
+|---|---|---|
+| ルート | TLDの場所を答える | `a.root-servers.net` |
+| TLD | ドメインの権威サーバーを答える | `a.gtld-servers.net` |
+| 権威 | レコードの値を答える | `ns1.example.com` |
+
+::: {.callout-note appearance="simple" icon=false}
+## 補足
+キャッシュがあれば、途中の問い合わせは省略されます。
+:::

@@ -1,0 +1,34 @@
+project:
+  type: website
+  render:
+    - "index.qmd"
+    - "glossary.qmd"
+    - "lists.qmd"
+    - "parts.qmd"
+    - "parts2.qmd"
+    - "terms.qmd"
+    - "lecture/"
+  resources:
+    - "_kit/theme/fonts/**"
+    - "parts-img/**"
+website:
+  title: "ネットワーク基礎"
+  sidebar:
+    contents:
+      - index.qmd
+      - section: "名前解決"
+        contents:
+          - lecture/03-dns/index.qmd
+      - glossary.qmd
+format:
+  html:
+    theme:
+      light: [cosmo, _kit/theme/course.scss, _kit/theme/base.scss]
+      dark: [darkly, _kit/theme/course.scss, _kit/theme/dark.scss, _kit/theme/base.scss]
+    css: _kit/theme/fonts/fonts.css
+    toc: true
+    code-copy: true
+    highlight-style:
+      light: _kit/theme/github-light-default.theme
+      dark: _kit/theme/github-dark-default.theme
+    include-after-body: _kit/theme/glossary.html

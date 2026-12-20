@@ -1,0 +1,30 @@
+project:
+  type: website
+  render: ["index.qmd", "glossary.qmd", "lecture/"]
+  resources: ["_kit/theme/fonts/**"]
+website:
+  title: "ネットワーク基礎"
+  sidebar:
+    style: floating
+    collapse-level: 3
+    contents:
+      - text: "はじめに"
+        href: index.qmd
+      - section: "基礎"
+        contents:
+          - lecture/01-osi-model/index.qmd
+          - lecture/02-ip-address/index.qmd
+      - section: "名前解決"
+        contents:
+          - lecture/03-dns/index.qmd
+          - lecture/04-dns-cache/index.qmd
+          - section: "発展"
+            contents:
+              - lecture/05-dnssec/index.qmd
+      - glossary.qmd
+format:
+  html:
+    theme:
+      light: [cosmo, _kit/theme/course.scss, _kit/theme/base.scss]
+    css: [_kit/theme/fonts/fonts.css, num.css]
+    toc: true

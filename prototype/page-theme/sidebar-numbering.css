@@ -1,0 +1,13 @@
+/* 番号：本文と同じ色 */
+#quarto-sidebar .sidebar-menu-container > ul { counter-reset: s1; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section { counter-increment: s1; counter-reset: s2; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > .sidebar-item-container .menu-text::before { content: counter(s1); display:inline-block; min-width:2.2em; color:#868e96; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > ul > li { counter-increment: s2; counter-reset: s3; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > ul > li > .sidebar-item-container .menu-text::before,
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > ul > li > .sidebar-item-container > a .menu-text::before { content: counter(s1) "." counter(s2); display:inline-block; min-width:2.6em; color:#868e96; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > ul > li > ul > li { counter-increment: s3; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section > ul > li > ul > li .menu-text::before { content: counter(s1) "." counter(s2) "." counter(s3); display:inline-block; min-width:3.2em; color:#868e96; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+/* 行間を広げる */
+#quarto-sidebar .sidebar-item .sidebar-item-container { line-height: 1.5; }
+#quarto-sidebar .sidebar-menu-container li.sidebar-item { margin-top: .3rem; }
+#quarto-sidebar .sidebar-menu-container > ul > li.sidebar-item-section { margin-top: .7rem; }
