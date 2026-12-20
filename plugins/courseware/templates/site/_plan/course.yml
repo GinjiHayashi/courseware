@@ -1,0 +1,4 @@
+# 教材全体の状態
+title: 教材名
+# initialized → sources → ingest → materials → knowledge-map → units → libraries → done
+stage: initialized

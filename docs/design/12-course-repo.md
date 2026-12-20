@@ -32,7 +32,7 @@ course-network-basics/     # 1テーマにつき1リポジトリ
 │  ├─ theme/               # 生成物：SCSS、CSS、書体、共通スクリプト
 │  ├─ d2/  manim/  icons/  # 図と動画の共通スタイル、アイコンと出典
 │  └─ tools/               # ビルドと検査のスクリプト
-├─ _plan/                  # 素材の棚卸し、知識マップ、ユニット一覧
+├─ _plan/                  # 教材全体の状態（course.yml）、素材の棚卸し、知識マップ、ユニット一覧
 └─ library/                # 資料（Gitの管理外）
    ├─ raw/                 # 手元の資料を置く場所
    └─ sources/             # 構造化した資料（調査の結果もここ）
@@ -102,6 +102,7 @@ website:
 | 入れるもの | 方法 | 目的 |
 | --- | --- | --- |
 | Quarto・D2・Manim・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
+| PyYAML | Dockerfileで版を固定する | 状態ファイルの検査 |
 | Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
 | Claude Code | Dev Container Feature で入れる。版は固定せず、最新版を使う | コンテナの中で教材を作り、質問しながら学ぶ |
 | サインインの情報 | `~/.claude` を教材ごとの名前付きボリュームに保存し、`CLAUDE_CONFIG_DIR` で設定の保存先もそこに向ける | コンテナを作り直しても再サインインしない。教材どうしで設定や会話の履歴が混ざらない |
