@@ -40,20 +40,12 @@ main .breadcrumb { padding: 0; }
 main .breadcrumb a { color: $kit-color-accent; }
 
 /* リスト */
-main ul > li::marker { color: $kit-color-accent; }
-main :not(.footnotes, .quarto-page-breadcrumbs) > ol { list-style: none; padding-left: 2.3rem; }
-main :not(.footnotes, .quarto-page-breadcrumbs) > ol > li { position: relative; }
-main :not(.footnotes, .quarto-page-breadcrumbs) > ol > li::before {
-  content: counter(list-item);
-  position: absolute; left: -2.3rem; top: .15rem;
-  width: 1.55rem; height: 1.55rem; line-height: 1.55rem;
-  border-radius: 50%; background: $kit-color-accent; color: $kit-color-on-accent;
-  font-size: .8rem; font-weight: 700; text-align: center;
-}
-
-/* 出典の番号は丸で囲まず「1.」と示す */
-main section#出典 ol { list-style: decimal; padding-left: 1.6rem; }
-main section#出典 ol > li::before { content: none; }
+main ul > li::marker, main ol > li::marker { color: $kit-color-accent; }
+main ol > li::marker { font-weight: 700; }
+main section#出典 ol > li::marker { color: inherit; font-weight: 400; }
+/* 番号と文字の間をあける。文字の始まりは箇条書き（2rem）とそろえる */
+main :not(.footnotes, .quarto-page-breadcrumbs) > ol { padding-left: 1.625rem; }
+main :not(.footnotes, .quarto-page-breadcrumbs) > ol > li { padding-left: .375rem; }
 
 /* 文中のコード */
 main :not(pre) > code:not(.sourceCode) { padding: .1em .35em; border-radius: $kit-radius-inline; background-color: $kit-color-accent-soft; color: $kit-color-inline-code-text; overflow-wrap: anywhere; }
