@@ -39,3 +39,13 @@
 - プラグインの開発も教材と同じdevcontainerで行うと決めた。段階1のdevcontainerを1-2に繰り上げ、キットとサイトのひな形を1-3と1-4にずらした
 - 設計書の制作環境に、Git、Gitの認証、`gh` とその認証、Node.jsを足した
 - 次は段階1-1（プラグインの骨組み）。1-1だけ手元のWSL2で行い、1-2以降はコンテナの中で進める
+
+## 段階1-1：プラグインの骨組み（2026-12-20）
+
+- `plugin.json` と、準備中と答えるだけの `new` スキルを作った（PR #6）。目録は `ghayashi-plugins` の `marketplace.json`（同リポジトリのPR #1）
+- 版は `plugin.json` だけに書き、目録には書かない。目録は `main` を指し、版を上げるまで利用側に更新は届かない
+- `claude plugin validate` が通り、手元のフォルダの直接読み込みと、目録からの導入の両方で `/courseware:new` が応答した（コマンドラインとVS Code拡張）
+- 版を `0.1.1` に上げ（PR #7）、`claude plugin update courseware@ghayashi-plugins` で更新が届くことを確かめた
+- 手元のフォルダを直接読み込む方法は、コマンドラインでは `--plugin-dir`、VS Code拡張では設定 `claudeCode.environmentVariables` の `CLAUDE_CODE_PLUGIN_DIRS`
+- 残した課題は `docs/backlog.md` に書いた（ライセンス、目録の登録にSSHが使われる点）
+- 次は段階1-2（開発環境：devcontainer）。1-2以降はコンテナの中で進める
