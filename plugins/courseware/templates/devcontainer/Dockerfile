@@ -6,6 +6,7 @@ ARG QUARTO_VERSION=1.11.9
 ARG D2_VERSION=0.12.0
 ARG MANIM_VERSION=0.22.1
 ARG PLAYWRIGHT_VERSION=1.66.0
+ARG PYYAML_VERSION=6.0.5
 ARG FONTTOOLS_VERSION=4.69.1
 # 書体は google/fonts のコミットで固定する
 ARG FONTS_COMMIT=ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
@@ -59,9 +60,9 @@ RUN dir=/usr/local/share/fonts/courseware \
  && rm -rf /tmp/fonts \
  && fc-cache -f
 
-# Manim と、画面の確認に使う Playwright（Chromium）
+# Manim、画面の確認に使う Playwright（Chromium）、状態ファイルを読む PyYAML
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN pip install --no-cache-dir "manim==${MANIM_VERSION}" "playwright==${PLAYWRIGHT_VERSION}" \
+RUN pip install --no-cache-dir "manim==${MANIM_VERSION}" "playwright==${PLAYWRIGHT_VERSION}" "pyyaml==${PYYAML_VERSION}" \
  && playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
 
