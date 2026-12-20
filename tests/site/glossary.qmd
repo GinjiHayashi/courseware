@@ -1,0 +1,16 @@
+---
+title: "用語集"
+include-after-body: _kit/theme/glossary.html
+---
+
+## DNS {#dns}
+
+名前をIPアドレスに変換する仕組みです。
+
+## IPアドレス {#ip-address}
+
+ネットワークで機器を識別する番号です。
+
+## 損失関数 {#loss-function}
+
+予測のずれを1つの数値で表す関数です。

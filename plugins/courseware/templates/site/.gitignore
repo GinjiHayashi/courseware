@@ -1,0 +1,8 @@
+# ビルド結果
+/_site/
+/.quarto/
+/_kit/theme/tokens-*.scss
+__pycache__/
+
+# 資料（著作物なのでGitに入れない）
+/library/

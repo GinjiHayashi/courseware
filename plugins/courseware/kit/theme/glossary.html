@@ -1,0 +1,30 @@
+<script>
+// ほかのページの用語リンクから来たときだけ、各用語の右下に戻るリンクを出す
+(function () {
+  if (!location.hash || !document.referrer) return;
+  if (new URL(document.referrer).origin !== location.origin) return;
+  if (document.referrer.split('#')[0] === location.href.split('#')[0]) return;
+
+  // 用語集の中で移動した回数を履歴に残し、その分も含めて元のページまで戻る
+  var read = function () { return (history.state || {}).glossaryDepth; };
+  var write = function (n) { history.replaceState(Object.assign({}, history.state, { glossaryDepth: n }), ''); };
+  if (read() === undefined) write(0);
+  var depth = read();
+  window.addEventListener('hashchange', function () {
+    if (read() === undefined) write(depth + 1);
+    depth = read();
+  });
+
+  document.querySelectorAll('main section.level2').forEach(function (section) {
+    var link = document.createElement('a');
+    link.className = 'term-back';
+    link.href = document.referrer;
+    link.textContent = '↩ 元のページに戻る';
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      history.go(-(depth + 1));
+    });
+    section.appendChild(link);
+  });
+})();
+</script>

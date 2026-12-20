@@ -1,0 +1,56 @@
+---
+title: "予測のずれを測る"
+description: "平均二乗誤差の意味と、重みの動かし方"
+---
+
+## 平均二乗誤差
+
+予測のずれは、平均二乗誤差 $L$ で測ります。値が小さいほど、予測は実際の値に近くなります。
+
+$$
+L = \frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat{y}_i\right)^2
+$$ {#eq-mse}
+
+::: {.eq-vars}
+$n$
+: データの個数
+
+$y_i$
+: $i$ 番目の実際の値
+
+$\hat{y}_i$
+: $i$ 番目の予測値
+:::
+
+学習では、@eq-mse の値が小さくなるように重みを調整します。
+
+## 重みで微分する
+
+1件のデータの誤差を $w$ で微分します。予測値は $\hat{y} = wx + b$ です。
+
+まず、誤差の定義を代入します。
+
+$$
+\frac{\partial L}{\partial w} = \frac{\partial}{\partial w}\left(y-\hat{y}\right)^2
+$$
+
+次に、合成関数の微分を使います。
+
+$$
+\frac{\partial L}{\partial w} = 2\left(y-\hat{y}\right)\cdot\frac{\partial}{\partial w}\left(y-\hat{y}\right)
+$$
+
+最後に、$\hat{y}$ を $w$ で微分します。
+
+$$
+\frac{\partial L}{\partial w} = -2\left(y-\hat{y}\right)x
+$$
+
+計算だけの変形は、等号の位置をそろえます。
+
+$$
+\begin{aligned}
+(a+b)^2 - (a-b)^2 &= \left(a^2 + 2ab + b^2\right) - \left(a^2 - 2ab + b^2\right) \\
+&= 4ab
+\end{aligned}
+$$ {#eq-square}

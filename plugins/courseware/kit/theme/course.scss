@@ -110,6 +110,41 @@ main .quiz > p:first-child::before {
 main .quiz summary { cursor: pointer; color: $kit-color-accent; font-size: .9rem; font-weight: 700; }
 main .quiz details > :not(summary) { margin: .4rem 0 0; }
 
+/* 数式 */
+main .katex-display { margin: $kit-space-paragraph-bottom 0; padding: .5rem 0; overflow: auto hidden; }
+/* 番号と式が重ならないよう、番号の幅を両側に空ける。収まらない式は横に送れる */
+main .katex-display > .katex > .katex-html:has(> .katex-tag) { width: max-content; min-width: 100%; padding: 0 3rem; }
+main .eq-vars dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem 1.6rem; width: fit-content; margin: 0 auto $kit-space-block-y; font-size: .95rem; }
+main .eq-vars dt { font-weight: 400; }
+main .eq-vars dd, main .eq-vars dd p { margin: 0; }
+
+/* 用語のリンクと、用語集から戻るリンク */
+main a.term { text-decoration: underline 2px $kit-color-accent-line; text-underline-offset: .25em; }
+main .term-back { display: block; width: fit-content; margin-left: auto; color: $kit-color-text; font-size: .8rem; text-decoration: none; }
+main .term-back:hover { color: $kit-color-accent; text-decoration: underline; }
+
+/* 表紙の章の一覧。ページの説明は表紙だけに出す */
+#title-block-header .description { display: none; }
+main .chapter-list { margin-bottom: $kit-space-block-y; border-top: 1px solid $kit-color-table-line; }
+main .chapter-page { padding: .7rem 0; border-bottom: 1px solid $kit-color-table-line; }
+main .chapter-page p { display: grid; grid-template-columns: 2.4rem 13rem 1fr; margin: 0; }
+main .chapter-number { color: $kit-color-muted; font-variant-numeric: tabular-nums; }
+main .chapter-title { justify-self: start; font-weight: 700; }
+@media (max-width: 600px) {
+  main .chapter-page p { grid-template-columns: 2.4rem 1fr; }
+  main .chapter-description { grid-column: 2; }
+}
+
+/* 検索の結果 */
+#quarto-search-results, .aa-DetachedOverlay {
+  li.aa-Item[aria-selected=true] .search-item {
+    background-color: $kit-color-accent-soft !important;
+    &, & * { color: $kit-color-text !important; }
+    & *:not(mark) { background-color: transparent !important; }
+  }
+  li.aa-Item .search-item mark.search-match { background-color: $kit-color-accent-line !important; color: $kit-color-text !important; }
+}
+
 /* サイドバー。番号は章とその下のページに、並び順から振る */
 #quarto-sidebar {
   .sidebar-item-container { line-height: 1.5; }

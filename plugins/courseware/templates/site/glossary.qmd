@@ -1,0 +1,14 @@
+---
+title: "用語集"
+include-after-body: _kit/theme/glossary.html
+---
+
+<!--
+用語1つにつき、見出し1つと定義の本文を書く。見出しには英語の名前を付ける。
+
+## DNS {#dns}
+
+名前をIPアドレスに変換する仕組みです。
+
+本文からは [DNS](/glossary.qmd#dns){.term} と書いてリンクする。
+-->

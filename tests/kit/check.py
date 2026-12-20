@@ -59,6 +59,7 @@ CONTRASTS = [
     ("text", "accentSoft"),
     ("inlineCodeText", "accentSoft"),
     ("tableHeadText", "tableHeadBackground"),
+    ("text", "accentLine"),
 ]
 
 failures = []

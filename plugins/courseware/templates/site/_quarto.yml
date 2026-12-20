@@ -1,0 +1,45 @@
+project:
+  type: website
+  # ページにするもの。handson/ はページにしない
+  render: ["index.qmd", "glossary.qmd", "lecture/"]
+  resources: ["_kit/theme/fonts/**", "_kit/theme/katex/**"]
+  pre-render:
+    - python _kit/tools/build_theme.py
+    - python _kit/tools/build_chapters.py
+
+lang: ja
+
+website:
+  title: "教材名"
+  search:
+    location: sidebar
+    type: textbox
+  sidebar:
+    style: floating
+    # 章は section で表す。階層は章とページの2つまで。番号は並び順から自動で付く
+    # 例:
+    # - section: "名前解決"
+    #   contents:
+    #     - lecture/01-dns/index.qmd
+    contents:
+      - text: "はじめに"
+        href: index.qmd
+      - glossary.qmd
+
+# 表紙に載せる、章の説明（章の名前: 1文の説明）
+chapter-descriptions: {}
+
+format:
+  html:
+    theme:
+      light: [cosmo, _kit/theme/course.scss, _kit/theme/tokens-light.scss]
+      dark: [darkly, _kit/theme/course.scss, _kit/theme/tokens-dark.scss]
+    css: _kit/theme/fonts/fonts.css
+    toc: true
+    code-copy: true
+    highlight-style:
+      light: _kit/theme/code-light.theme
+      dark: _kit/theme/code-dark.theme
+    html-math-method:
+      method: katex
+      url: /_kit/theme/katex/
