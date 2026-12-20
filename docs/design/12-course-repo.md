@@ -110,7 +110,7 @@ website:
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
 | `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
 | `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
-| Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行と書体の取得 |
+| Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行 |
 
 D2はコマンド版をDockerfileで入れ、D2.jsはキットの `package.json` で版を固定します。Node.jsのFeatureはDockerfileの処理の後に入るため、D2.jsはDockerfileでは入れられません。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
 

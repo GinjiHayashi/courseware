@@ -20,6 +20,7 @@ ghayashi-plugins/        # 目録だけを置くリポジトリ（目録の名�
 courseware/              # 学習教材の作成だけを扱うリポジトリ
 ├─ docs/                 # 設計書、作業の記録（利用者には配られない）
 ├─ prototype/            # 試作（利用者には配られない）
+├─ tests/                # キットの見本サイトと確認スクリプト（利用者には配られない）
 └─ plugins/courseware/   # プラグイン本体
    ├─ .claude-plugin/plugin.json
    ├─ skills/            # 直接使う2つと、裏で使うもの
