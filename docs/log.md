@@ -81,3 +81,13 @@
 - `_site/` のファイルを直接開くと、検索の結果と「元のページに戻る」は出ない。ふだんは `quarto preview` で読む
 - 見本の教材と確認スクリプトは `tests/site/` に置いた。`python tests/site/check.py` の96項目と、`python tests/kit/check.py` の180項目がすべて合格した
 - 次は段階1-5（`contract` スキル）
+
+## 段階1-5：`contract` スキル（2026-12-20）
+
+- `plugins/courseware/skills/contract/` に、フォルダ構成、状態ファイルの書式、名前の規則をまとめた（PR #15）。メニューには出さず、Claudeが必要なときに読む
+- 教材全体の状態は `_plan/course.yml`、ユニットの状態は `_unit.yml` に書く。`stage` は、いま取り組んでいる段階を指す
+- 図を置く節は、番号ではなく見出しで書く。番号だと、節を並べ替えたときに別の節を指しても気づけないため
+- 検査は `kit/tools/check_contract.py`。教材に複製されるので、プラグインがなくても動く。リポジトリ名と、日付、版番号、ローマ字の有無は検査しない
+- 状態ファイルを読むため、PyYAML 6.0.5をDockerfileに足した。コンテナを作り直して動くことを確かめた
+- `python tests/contract/check.py` で、正しい例13通りを受け付け、崩した例28通りをはじいた
+- 次は段階1-6（`new`：初期化）
