@@ -23,12 +23,13 @@ claude plugin marketplace add GinjiHayashi/ghayashi-plugins
 claude plugin install courseware@ghayashi-plugins
 ```
 
-新しい版が出たら、次の2つを実行し、Claude Code を起動し直します。教材のコンテナの中にも別にプラグインが入っているので、コンテナの中でも同じように実行します。教材の `_kit/`（見た目と検査のスクリプト）は、そのあと `/courseware:change キットを更新して` で取り込みます。
+新しい版が出たら、次のコマンドを実行し、Claude Code を起動し直します。教材のコンテナの中にも別にプラグインが入っているので、コンテナの中でも同じように実行します。教材の `_kit/`（見た目と検査のスクリプト）は、そのあと `/courseware:change キットを更新して` で取り込みます。
 
 ```bash
-claude plugin marketplace update ghayashi-plugins
 claude plugin update courseware@ghayashi-plugins
 ```
+
+新しい版が見つからないときは、先に `claude plugin marketplace update ghayashi-plugins` を実行します。
 
 ## 使い方
 
