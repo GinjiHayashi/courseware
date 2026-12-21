@@ -63,3 +63,5 @@ print("hello")
 ```markdown
 [IPアドレス](/glossary.qmd#ip-address){.term}
 ```
+
+部品の形、リンク切れ、横のはみ出しは、`python _kit/tools/check_pages.py` で調べられます。
