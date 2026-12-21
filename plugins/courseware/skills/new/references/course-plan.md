@@ -16,7 +16,7 @@
 | `materials` | 棚卸し | `_plan/materials.md` | `plan: 素材の棚卸しを確定する` | `knowledge-map` |
 | `knowledge-map` | 知識マップ | `_plan/knowledge-map.md` | `plan: 知識マップを確定する` | `units` |
 | `units` | ユニット一覧 | `_plan/units.md` | `plan: ユニット一覧を確定する` | `libraries` |
-| `libraries` | ライブラリの整理 | `_plan/libraries.md` | `plan: ライブラリの一覧を確定する` | `done` |
+| `libraries` | ライブラリの整理 | `_plan/libraries.md`、`requirements.txt` | `plan: ライブラリの一覧を確定する` | `done` |
 
 `ingest`（取り込み）は準備中なので飛ばします。この段階で止まっている教材は、`materials` として進めます。
 
@@ -43,6 +43,10 @@ PDFなどMarkdownでない資料だけがあるときは、取り込みは準備
 8. 承認を受けたら、`stage` を次に進め、検査をもう一度通してからコミットする。作ったファイルと `_plan/course.yml` を1つのコミットにする
 
 前の段階の内容を変えたほうがよいと気づいたときは、勝手に直さず、どこをどう変えるかを示して承認を受けます。
+
+## ライブラリの整理
+
+一覧（`_plan/libraries.md`）の承認を受けたら、`requirements.txt` も書き、一覧と同じコミットにします。書き方は `outline` の「ライブラリの一覧」にあります。`requirements.txt` を変えたときは、コミットのあとで「Dev Containers: Rebuild Container でコンテナを作り直してください。作り直したら、もう一度 `/courseware:new` を呼んでください」と伝えて止まります。次に呼ばれたら、ライブラリを読み込めるかを確かめてから進めます。
 
 ## 終わり方
 

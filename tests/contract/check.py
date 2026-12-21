@@ -206,6 +206,16 @@ def rejects(base, work, label, change, message):
     report(code == 1 and bool(found) and "Traceback" not in log, label, found[0] if found else log)
 
 
+def add_libraries(work, *names):
+    rows = "".join(f"| {name} | グラフ | 03-dns | BSD-3-Clause |\n" for name in names)
+    append(work / LIBRARIES, rows)
+
+
+def append(path, text):
+    with path.open("a", encoding="utf-8") as file:
+        file.write(text)
+
+
 def add_unit_template(work):
     shutil.copytree(PLUGIN / "templates/unit", work / "lecture/04-cdn")
     replace(work / "lecture/04-cdn/_unit.yml", "00-unit-name", "04-cdn")
@@ -275,6 +285,9 @@ def main():
                 replace(w / UNIT, "stage: review", "stage: handson"), shutil.rmtree(w / "handson")]),
             *((f"教材全体の {s}", lambda w, s=s: replace(w / COURSE, "stage: initialized", f"stage: {s}"))
               for s in check_contract.COURSE_STAGES),
+            ("版を固定したライブラリ（Matplotlib は書かなくてよい）", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), add_libraries(w, "SciPy", "Matplotlib"),
+                append(w / "requirements.txt", "scipy==1.17.0\n")]),
         ]
         for i, (label, change) in enumerate(good):
             accepts(base, tmp / f"good{i}", label, change)
@@ -295,6 +308,15 @@ def main():
               for (name, made_in, _), after in (
                   (check_contract.MATERIALS, "knowledge-map"), (check_contract.CONCEPTS, "units"),
                   (check_contract.UNITS, "libraries"), (check_contract.LIBRARIES, "done"))),
+            ("ライブラリの一覧にあり、requirements.txt にない", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), add_libraries(w, "scipy")],
+             "ライブラリの一覧にある「scipy」がありません"),
+            ("requirements.txt の版を固定していない", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), add_libraries(w, "scipy"),
+                append(w / "requirements.txt", "scipy>=1.0\n")], "「scipy>=1.0」は版を == で固定"),
+            ("ライブラリの整理のあとに requirements.txt がない", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), (w / "requirements.txt").unlink()],
+             "requirements.txt: ファイルがありません"),
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),

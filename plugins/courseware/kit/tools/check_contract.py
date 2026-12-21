@@ -28,6 +28,8 @@ UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概
 OUTLINE = ["節", "狙い", "素材", "図の候補"]
 PROPOSALS = ("_plan/proposals.md", "initialized", ["日付", "場所", "提案", "状態"])
 PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
+# コンテナにすでに入っていて、requirements.txt に書かないライブラリ
+IN_CONTAINER = {"matplotlib"}
 LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
@@ -135,7 +137,9 @@ class Checker:
         concepts = self.table(CONCEPTS, stage, CONCEPT_ID)
         chapters = self.table(CHAPTERS, stage)
         units = self.table(UNITS, stage, UNIT_NAME)
-        self.table(LIBRARIES, stage)
+        libraries = self.table(LIBRARIES, stage)
+        if libraries is not None and COURSE_STAGES.index(stage) > COURSE_STAGES.index("libraries"):
+            self.requirements(libraries)
         for row in self.table(PROPOSALS, stage) or []:
             self.choice(self.root / PROPOSALS[0], row, "状態", PROPOSAL_STATES, f"{row['日付']} の提案の")
 
@@ -152,6 +156,29 @@ class Checker:
                 self.add(path, f"前提が輪になっています：{' → '.join(loop)}")
         if units is not None:
             self.units(units, materials, concepts, chapters)
+
+    def requirements(self, libraries):
+        """ライブラリの一覧にあるものが、版を固定して requirements.txt にあるかを調べる。"""
+        path = self.root / "requirements.txt"
+        if not path.is_file():
+            self.add(path, "ファイルがありません。ライブラリがなくても、コメントだけのファイルを置いてください")
+            return
+        pinned = {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            match = re.fullmatch(r"([A-Za-z0-9._-]+)(\[[^\]]*\])?==[\w.+-]+", line)
+            if not match:
+                self.add(path, f"「{line}」は版を == で固定してください（例：numpy==2.5.5）")
+                continue
+            pinned[normalize(match[1])] = line
+        for row in libraries:
+            name = normalize(row["ライブラリ"])
+            if name in IN_CONTAINER:
+                continue
+            if name not in pinned:
+                self.add(path, f"ライブラリの一覧にある「{row['ライブラリ']}」がありません。版を固定して書いてください")
 
     def units(self, units, materials, concepts, chapters):
         path = self.root / UNITS[0]
@@ -307,6 +334,11 @@ class Checker:
         for folder in folders(self.root / "lecture"):
             self.unit(folder)
         return self.problems
+
+
+def normalize(name):
+    """パッケージ名を比べられる形にする（大文字小文字、-、_、. を区別しない）。"""
+    return re.sub(r"[-_.]+", "-", name.strip()).lower()
 
 
 def read_table(text, columns):

@@ -68,6 +68,10 @@ def old_course(work):
     (work / "_kit/tools/build_plan.py").unlink()
     (work / "_kit/VERSION").write_text("0.5.0\n", encoding="utf-8")
     replace(work / "_kit/tokens.json", '"baseColor": "#0047ab"', f'"baseColor": "{TEAL}"')
+    (work / "requirements.txt").unlink()
+    shutil.copytree(PLUGIN / "templates/devcontainer", work / ".devcontainer")
+    replace(work / ".devcontainer/Dockerfile", ' "matplotlib==${MATPLOTLIB_VERSION}"', "")
+    replace(work / ".devcontainer/devcontainer.json", " && pip install --user --no-cache-dir -r requirements.txt", "")
     page = work / "lecture/01-ip/index.qmd"
     page.parent.mkdir(parents=True)
     page.write_text(PAGE, encoding="utf-8")
@@ -87,7 +91,8 @@ def main():
         print("\n入れ替える前の確認")
         code, log = run(work, sys.executable, str(SCRIPT), "--check")
         report(code == 0 and f"教材 0.5.0、プラグイン {VERSION}" in log, "版の違いを示す", log)
-        for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典"):
+        for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典",
+                      ".devcontainer/Dockerfile", "postCreateCommand で requirements.txt", "requirements.txt（"):
             report(words in log, f"変わるところ：{words}", log)
         report(run(work, "git", "status", "--porcelain")[1] == "", "--check では何も変えない")
 
@@ -104,6 +109,12 @@ def main():
         report("手順です[[1]](#source-1){.cite}。" in page and "使います[[2]](#source-2){.cite}。" in page, "本文の出典を [1] にする")
         report("1. []{#source-1}[RFC 791]" in page and "2. []{#source-2}教科書" in page, "出典の欄に行き先を付ける")
         report("（出典" not in page, "古い書き方が残らない")
+        template = PLUGIN / "templates/devcontainer"
+        report((work / ".devcontainer/Dockerfile").read_text() == (template / "Dockerfile").read_text(), "Dockerfile をひな形にする")
+        report((work / ".devcontainer/devcontainer.json").read_text() == (template / "devcontainer.json").read_text(),
+               "postCreateCommand で requirements.txt を入れる")
+        report((work / "requirements.txt").exists(), "requirements.txt を作る")
+        report("Rebuild Container" in log, "コンテナの作り直しを案内する", log)
 
         print("\n2回目")
         before = run(work, "git", "diff")[1]

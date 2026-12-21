@@ -103,7 +103,8 @@ website:
 
 | 入れるもの | 方法 | 目的 |
 | --- | --- | --- |
-| Quarto・D2・Manim・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
+| Quarto・D2・Manim・Matplotlib・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
+| 図のスクリプトで使うライブラリ | `requirements.txt` で版を固定し、`postCreateCommand` で入れる | 教材ごとに要るものだけを入れる。Dockerfileのビルドからは教材のファイルが見えないため |
 | PyYAML | Dockerfileで版を固定する | 状態ファイルの検査 |
 | Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
 | Claude Code | Dev Container Feature で入れる。版は固定せず、最新版を使う | コンテナの中で教材を作り、質問しながら学ぶ |
