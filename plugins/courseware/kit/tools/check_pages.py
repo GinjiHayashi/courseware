@@ -156,6 +156,8 @@ class Checker:
                 if not re.match(r"##\s+補足\s*$", line):
                     self.add(self.must, path, number, "囲みの見出しは「## 補足」にしてください")
                 callout = False
+        if path.parent.parent == self.root / "lecture":
+            self.sources(path, body)
         if path.parent.parent != self.root / "lecture" or stage not in FINISHED:
             return
         parts = [b.text for b in blocks(path) if b.kind == "heading" and b.level == 2 and b.text != "補足"]
@@ -164,6 +166,24 @@ class Checker:
                 self.add(self.must, path, 0, f"「## {name}」がありません")
         if all(name in parts for name in FIRST_PARTS + LAST_PARTS) and (parts[:2], parts[-2:]) != (FIRST_PARTS, LAST_PARTS):
             self.add(self.must, path, 0, "部分の順は、TL;DR、全体像、節、確認問題、出典にしてください")
+
+    def sources(self, path, body):
+        """本文の [1] と、出典の欄の行き先（[]{#source-1}）が対応しているかを調べる。"""
+        cited, targets, old = {}, {}, []
+        for number, line in enumerate(body, 1):
+            line = re.sub(r"`[^`]*`", "", line)
+            for n in re.findall(r"\]\(#source-(\d+)\)", line):
+                cited.setdefault(n, number)
+            for n in re.findall(r"\{#source-(\d+)\}", line):
+                targets.setdefault(n, number)
+            if re.search(r"（出典\d+）", line):
+                old.append(number)
+        if old:
+            self.add(self.look, path, old[0], f"「（出典1）」の書き方が{len(old)}か所あります。[1] と書き、出典の欄へのリンクにしてください"
+                     "（例：[[1]](#source-1){.cite}。出典の欄は 1. []{#source-1}[資料名](URL)）")
+        for n, number in targets.items():
+            if n not in cited:
+                self.add(self.look, path, number, f"出典 {n} は、本文から指されていません")
 
     def screens(self, sources):
         from playwright.sync_api import sync_playwright

@@ -33,6 +33,7 @@ course-network-basics/     # 1テーマにつき1リポジトリ
 │  ├─ d2/  manim/  icons/  # 図と動画の共通スタイル、アイコンと出典
 │  └─ tools/               # ビルドと検査のスクリプト
 ├─ _plan/                  # 教材全体の状態（course.yml）、素材の棚卸し、知識マップ、ユニット一覧
+├─ plan.qmd                # 計画の一覧。ビルドのたびに _plan/ から作る（Gitの管理外）
 └─ library/                # 資料（Gitの管理外）
    ├─ raw/                 # 手元の資料を置く場所
    └─ sources/             # 構造化した資料（調査の結果もここ）
@@ -112,7 +113,7 @@ website:
 | Git | 土台のイメージに含める | 版の管理 |
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
 | `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
-| `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存し、初回だけ `gh auth login` する | コンテナを作り直しても再サインインしない |
+| `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存する。`git push` はVS Codeが手元の認証情報を渡すので、サインインは要らない。`gh` のコマンドを使うときだけ `gh auth login` する（段階1-10で確認） | コンテナを作り直しても再サインインしない |
 | Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行 |
 
 Featureの正確な版は `devcontainer-lock.json` に記録し、ひな形に含めて配ります。Dev Containersが自動で作るファイルなので、Featureの指定を変えたときは作り直します。

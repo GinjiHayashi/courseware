@@ -14,7 +14,7 @@
 
 導入は5段階に分け、各段階の最後に実際のユニット（ネットワーク基礎の教材から1つ）で試します。`change` は段階1から用意し、段階が進むたびに扱える変更の種類を増やします。
 
-1. **土台。** プラグインの骨組み、`new`（初期化から本文まで）、`change`（文言と節の変更）、`contract`、`outline`、`git-flow`、`design-system`、`writing`、質問の答え方を思い出させるフック。文章だけの1ユニットを通し、ページの書き方の基準を調整する。
+1. **土台。** プラグインの骨組み、`new`（初期化から本文まで）、`change`（文言と節の変更、キットの更新）、`contract`、`outline`、`git-flow`、`design-system`、`writing`、質問の答え方を思い出させるフック。文章だけの1ユニットを通し、ページの書き方の基準を調整する。
 2. **静的な図。** `figure-static`、`illustrator`、図の機械チェック。
 3. **動的な図。** `anim-js`、`anim-manim`、2つの役割、共通スクリプトと共通シーン。
 4. **素材と検査。** `ingest`、`research`、`fact-checker`、`ja-editor`、`page-qa`。

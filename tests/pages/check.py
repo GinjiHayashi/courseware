@@ -47,7 +47,7 @@ description: "名前からIPアドレスを調べる流れを学びます。"
 
 ## 問い合わせの流れ
 
-[DNS](/glossary.qmd#dns){.term}は、ルートから順に問い合わせます。詳しくは[表紙](/index.qmd)に戻って確かめます。
+[DNS](/glossary.qmd#dns){.term}は、ルートから順に問い合わせます[[1]](#source-1){.cite}。詳しくは[表紙](/index.qmd)に戻って確かめます。
 外側の説明は（かっこの中の文です。）のように書きます。
 
 1. ルートに尋ねる
@@ -89,7 +89,7 @@ dig example.com  # [例](/none.qmd) を行います。ことができます。
 
 ## 出典
 
-1. [RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)
+1. []{#source-1}[RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)
 """
 GLOSSARY_TERM = "\n## DNS {#dns}\n\n名前をIPアドレスに変える仕組みです。\n"
 LONG = "この文は長さを確かめるための文で、" + "とても長い説明が続くので、" * 6 + "読みにくくなります。"
@@ -107,7 +107,7 @@ PAGE_CASES = [
     ("英語の名前がない用語", MUST, GLOSSARY, GLOSSARY_TERM, GLOSSARY_TERM + "\n## 権威サーバー\n\n答えるサーバーです。\n", r"用語「権威サーバー」に英語の名前が"),
     ("使われていない用語", LOOK, GLOSSARY, GLOSSARY_TERM, GLOSSARY_TERM + "\n## TTL {#ttl}\n\n保存する秒数です。\n", r"用語「ttl」は、どのページからも"),
     ("部分の不足", MUST, PAGE, "## 全体像\n", "## 見取り図\n", r"「## 全体像」がありません"),
-    ("部分の順", MUST, PAGE, "## 出典\n\n1. [RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)\n", "## 出典\n\n1. RFC 1034\n\n## 追加の節\n\n説明です。\n", r"部分の順は"),
+    ("部分の順", MUST, PAGE, "## 出典\n\n1. []{#source-1}[RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)\n", "## 出典\n\n1. []{#source-1}RFC 1034\n\n## 追加の節\n\n説明です。\n", r"部分の順は"),
     ("残ったひな形の文", MUST, PAGE, "最初に尋ねるのはどのサーバーですか。", "（理解を確かめる問い）", r"ひな形の文「（理解を確かめる問い）」"),
     ("残った表紙のひな形の文", MUST, COVER, "見本の説明です。", "（この教材で学ぶことと、読むのに必要な知識を1〜2文で書く）", r"- index.qmd:\d+: ひな形の文"),
     ("決まりにない囲み", MUST, PAGE, ".callout-note", ".callout-warning", r"囲み「.callout-warning」は使いません"),
@@ -116,6 +116,9 @@ PAGE_CASES = [
     ("横のはみ出し", MUST, PAGE, "1. ルートに尋ねる", '<svg width="900" height="10"><text>広い図</text></svg>\n\n1. ルートに尋ねる', r"幅390pxの画面で、横に\d+pxはみ出して"),
     ("HTMLで書いた、ない画像", MUST, PAGE, "1. ルートに尋ねる", '<img src="none.png" alt="ない画像">\n\n1. ルートに尋ねる', r"表示に必要なファイルがありません：/lecture/01-dns/none.png"),
     ("外部との通信", MUST, PAGE, "1. ルートに尋ねる", '<img src="https://example.com/a.png" alt="外部の画像">\n\n1. ルートに尋ねる', r"外部と通信しています：https://example.com/a.png"),
+    ("出典の行き先がない", MUST, PAGE, "[[1]](#source-1)", "[[2]](#source-2)", r"リンク先「#source-2」の見出しがありません"),
+    ("本文から指されていない出典", LOOK, PAGE, "[[1]](#source-1){.cite}", "", r"出典 1 は、本文から指されていません"),
+    ("古い出典の書き方", LOOK, PAGE, "[[1]](#source-1){.cite}", "（出典1）", r"「（出典1）」の書き方が1か所あります"),
     ("ビルドの警告", MUST, PAGE, "`dig` で確かめます。", "@fig-none のとおりです。`dig` で確かめます。", r"ビルドの警告: .*fig-none"),
     ("ビルドの失敗", MUST, PAGE, 'title: "DNSの名前解決"', 'title: "DNSの名前解決', r"ビルドに失敗しました"),
 ]
@@ -227,7 +230,7 @@ def check_external(base, tmp):
     address = f"http://127.0.0.1:{server.server_port}"
     work = tmp / "external"
     shutil.copytree(base, work, ignore=shutil.ignore_patterns("_site", ".quarto"))
-    replace(work / PAGE, "1. [RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)", f"1. [ある]({address}/ok)\n2. [ない]({address}/none)")
+    replace(work / PAGE, "1. []{#source-1}[RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)", f"1. []{{#source-1}}[ある]({address}/ok)\n2. [ない]({address}/none)")
     code, log = pages(work)
     report(code == 0 and "開けませんでした" not in log, "付けないときは調べない")
     code, log = pages(work, "--external")

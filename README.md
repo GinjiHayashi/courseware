@@ -23,7 +23,7 @@ claude plugin marketplace add GinjiHayashi/ghayashi-plugins
 claude plugin install courseware@ghayashi-plugins
 ```
 
-新しい版が出たら、次の2つを実行し、Claude Code を起動し直します。教材のコンテナの中にも別にプラグインが入っているので、コンテナの中でも同じように実行します。
+新しい版が出たら、次の2つを実行し、Claude Code を起動し直します。教材のコンテナの中にも別にプラグインが入っているので、コンテナの中でも同じように実行します。教材の `_kit/`（見た目と検査のスクリプト）は、そのあと `/courseware:change キットを更新して` で取り込みます。
 
 ```bash
 claude plugin marketplace update ghayashi-plugins
@@ -36,17 +36,29 @@ claude plugin update courseware@ghayashi-plugins
 
 教材を置きたいフォルダ（例：`~/courses`）で Claude Code を開き、`/courseware:new` を呼びます。教材名とベースカラーを尋ねられ、承認すると `course-<テーマ>` のフォルダができます。GitHub に非公開のリポジトリを作るかも、このとき尋ねられます。
 
+できたフォルダの `library/sources/` に、教材のもとになる資料を置きます。
+
+| フォルダ | 置くもの |
+| --- | --- |
+| `library/sources/` | 教材の元にする、整えた Markdown。計画とページづくりは、ここだけを読みます。1つの話題を1ファイルにし、`##` の見出しで分けると扱いやすくなります |
+| `library/raw/` | PDF などの元の資料。資料の取り込みができるまで（段階4）は使いません |
+
+`library/` は Git に入りません。本の内容を写しても、外には出ません。
+
 ### 2. コンテナで開く
 
 1. VS Code で、できたフォルダを開く
 2. コマンドパレットで「Dev Containers: Reopen in Container」を実行する。初回は時間がかかる
 3. 初回だけ、コンテナの中で Claude Code にサインインする
+4. 初回だけ、コマンドパレットで「Developer: Reload Window」を実行する。実行しないと、拡張機能に courseware のスキルが出ないことがあります
 
-ここから先は、すべてコンテナの中で進めます。
+ここから先は、すべてコンテナの中で進めます。GitHub への push は、コンテナの中からそのままできます（`gh auth login` は要りません）。
 
 ### 3. 計画を立てる
 
-資料を Markdown にして `library/sources/` に置き、`/courseware:new` を呼びます。呼ぶたびに次の段階を1つ進め、表を見せて止まります。
+`/courseware:new` を呼びます。呼ぶたびに次の段階を1つ進め、表を見せて止まります。
+
+計画は `_plan/` の表に書かれます。図とカードで見るときは、ターミナルで `quarto preview` を実行し、ブラウザで `/plan.html` を開きます。章ごとの知識マップと、ユニットごとの狙い、概念、素材が1ページにまとまっています。
 
 | 段階 | 決めること |
 | --- | --- |
@@ -76,7 +88,7 @@ claude plugin update courseware@ghayashi-plugins
 /courseware:change 01-domain-names の「名前解決の役割」の2段落目を短くして
 ```
 
-扱えるのは、文言の修正と、節の追加・削除・並べ替えです。差分を見せて承認を受けてから、コミットとマージをします。
+扱えるのは、文言の修正、節の追加・削除・並べ替え、キットの更新です。差分を見せて承認を受けてから、コミットとマージをします。
 
 ## 話しかけ方
 

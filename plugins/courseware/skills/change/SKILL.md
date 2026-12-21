@@ -1,6 +1,6 @@
 ---
 name: change
-description: 完成した教材のページを直す。文言の修正、節の追加・削除・並べ替えなど、main にマージ済みのユニット、用語集、表紙への変更を頼まれたときに使う
+description: 完成した教材のページを直す。文言の修正、節の追加・削除・並べ替えなど、main にマージ済みのユニット、用語集、表紙への変更や、キットの更新を頼まれたときに使う
 argument-hint: <直したい内容（例：01-dns の「問い合わせの流れ」の最後の段落を短く）>
 ---
 
@@ -26,10 +26,12 @@ argument-hint: <直したい内容（例：01-dns の「問い合わせの流れ
 | --- | --- |
 | コンテナの中で、教材のルートにいる | コンテナで開くよう伝える |
 | `main` にいて、コミットしていない変更がない | 変更をどうするかを尋ねる |
-| 対象のユニットの `stage` が `done` | 制作中なので、`/courseware:new` の会話で直すよう伝える |
+| 対象のユニットの `stage` が `done`（キットの更新では調べない） | 制作中なので、`/courseware:new` の会話で直すよう伝える |
 | 依頼から、対象（ユニット、節）と内容がわかる | 対象を尋ねる。節は見出しの文字か、上からの番号で指せる |
 
-対象のユニットの `_notes/decisions.md` と `_notes/outline.md` を読み、[変更の種類](${CLAUDE_SKILL_DIR}/references/types.md) から種類を1つ決めます。
+`python3 "${CLAUDE_SKILL_DIR}/scripts/update_kit.py" --check` でキットの版も確かめます。古ければ、そのことを1行伝え、依頼された変更を先に進めます。
+
+対象のユニットの `_notes/decisions.md` と `_notes/outline.md` を読み、[変更の種類](${CLAUDE_SKILL_DIR}/references/types.md) から種類を1つ決めます。キットの更新は、ユニットを対象にしないので、そのまま種類の手順に進みます。
 
 ## 2. 範囲を示す
 
@@ -60,11 +62,11 @@ argument-hint: <直したい内容（例：01-dns の「問い合わせの流れ
 | 直す依頼 | 直して、検査をもう一度実行し、4をくり返す |
 | やめる | 変更を捨てる確認を受けてから、`git switch main` と `git branch -D change/…` を実行する |
 
-承認を受けたら、変えたファイルだけを `git add` し、`content: <何をしたか>` でコミットします。続けて次を実行します。
+承認を受けたら、変えたファイルだけを `git add` し、`content: <何をしたか>` でコミットします。キットの更新では、接頭辞を `kit:` にします。続けて次を実行します。
 
 ```bash
 git switch main
-git merge --no-ff change/<内容> -m "content: <何をしたか>"
+git merge --no-ff change/<内容> -m "<接頭辞>: <何をしたか>"
 git branch -d change/<内容>
 ```
 

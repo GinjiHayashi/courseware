@@ -62,6 +62,9 @@ def build(root, title, color):
     shutil.copytree(TEMPLATES / "site", root, dirs_exist_ok=True)
     shutil.copytree(TEMPLATES / "devcontainer", root / ".devcontainer")
     shutil.copytree(KIT, root / "_kit", ignore=shutil.ignore_patterns("__pycache__", "tokens-*.scss"))
+    # 資料の置き場所。library/ は Git に入れないので、手元にだけできる
+    for folder in ("library/raw", "library/sources"):
+        (root / folder).mkdir(parents=True)
 
     quoted = json.dumps(title, ensure_ascii=False)  # 記号があっても、YAMLとJSONのどちらでも読める形
     replace(root / "_quarto.yml", f'title: "{TITLE}"', f"title: {quoted}")

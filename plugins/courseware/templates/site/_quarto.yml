@@ -1,11 +1,12 @@
 project:
   type: website
-  # ページにするもの。handson/ はページにしない
-  render: ["index.qmd", "glossary.qmd", "lecture/"]
+  # ページにするもの。handson/ はページにしない。plan.qmd は計画の一覧で、サイドバーには載せない
+  render: ["index.qmd", "glossary.qmd", "lecture/", "plan.qmd"]
   resources: ["_kit/theme/fonts/**", "_kit/theme/katex/**"]
   pre-render:
     - python _kit/tools/build_theme.py
     - python _kit/tools/build_chapters.py
+    - python _kit/tools/build_plan.py
 
 lang: ja
 

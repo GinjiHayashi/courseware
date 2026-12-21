@@ -119,12 +119,44 @@ main .term-back:hover { color: $kit-color-accent; text-decoration: underline; }
 #title-block-header .description { display: none; }
 main .chapter-list { margin-bottom: $kit-space-block-y; border-top: 1px solid $kit-color-table-line; }
 main .chapter-page { padding: .7rem 0; border-bottom: 1px solid $kit-color-table-line; }
-main .chapter-page p { display: grid; grid-template-columns: 2.4rem 13rem 1fr; margin: 0; }
+main .chapter-page p { display: grid; grid-template-columns: 2.4rem 15rem 1fr; column-gap: 1.25rem; align-items: baseline; margin: 0; }
 main .chapter-number { color: $kit-color-muted; font-variant-numeric: tabular-nums; }
 main .chapter-title { justify-self: start; font-weight: 700; }
+main .chapter-description { font-size: .875rem; line-height: 1.7; color: $kit-color-subtle; }
 @media (max-width: 600px) {
   main .chapter-page p { grid-template-columns: 2.4rem 1fr; }
-  main .chapter-description { grid-column: 2; }
+  main .chapter-description { grid-column: 2; margin-top: .2rem; }
+}
+
+/* 本文から出典を指す [1]。押すと出典の欄の行へ移り、その行を淡く塗る */
+main a.cite { font-size: .875em; padding: 0 .1em; text-decoration: none; }
+main a.cite:hover { text-decoration: underline; }
+main [id^="source-"] { scroll-margin-top: 4rem; }
+main li:has(> [id^="source-"]:target) { background: $kit-color-accent-soft; }
+
+/* 計画の一覧（plan.qmd。build_plan.py が作る） */
+main .plan-note { color: $kit-color-subtle; font-size: .875rem; }
+main .plan-summary { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: $kit-space-block-y; }
+main .plan-summary div { min-width: 7rem; padding: .5rem 1rem; border: 1px solid $kit-color-table-line; border-radius: $kit-radius-block; }
+main .plan-summary b { display: block; font-size: 1.5rem; color: $kit-color-accent; }
+main .plan-summary span { font-size: .8125rem; color: $kit-color-subtle; }
+main .plan-map { overflow-x: auto; margin-bottom: $kit-space-block-y; }
+main .plan-map .cluster-label :is(span, p, div) { font-size: 12px; white-space: nowrap; }
+main .plan-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: $kit-space-block-y; }
+main .plan-card { padding: .9rem 1rem; border: 1px solid $kit-color-table-line; border-radius: $kit-radius-block; }
+main .plan-card h4 { margin: 0 0 .3rem; font-size: 1rem; }
+main .plan-meta { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; font-size: .8125rem; color: $kit-color-subtle; }
+main .plan-priority { padding: 0 .55rem; border-radius: 1rem; font-size: .75rem; color: $kit-color-on-accent; background: $kit-color-accent; }
+main .plan-priority.p-中, main .plan-priority.p-低 { color: $kit-color-text; background: $kit-color-accent-line; }
+main .plan-card p { margin: .2rem 0 .5rem; font-size: .875rem; }
+main .plan-card dl { margin: 0; font-size: .8125rem; }
+main .plan-card dt { margin-top: .4rem; font-weight: 400; color: $kit-color-subtle; }
+main .plan-card dd { margin: 0; }
+main .plan-tag { display: inline-block; margin: .1rem .25rem .1rem 0; padding: 0 .4rem; border-radius: $kit-radius-inline; font-size: .8rem; background: $kit-color-table-stripe; }
+main .plan-tag.must { font-weight: 700; color: $kit-color-accent; background: $kit-color-accent-soft; }
+main .plan-warn { font-weight: 700; color: $kit-color-accent; }
+@media (max-width: 600px) {
+  main .plan-cards { grid-template-columns: 1fr; }
 }
 
 /* 検索の結果 */
