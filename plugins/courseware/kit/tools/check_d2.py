@@ -6,12 +6,14 @@
 - 文字と箱の枠（左右16px・上下12px）、アイコンと箱の左端（16px）
 - まとまりの枠と中の箱（20px。上はまとまりの名前の下から）、箱どうしの間隔（16px）
 
-使い方: python _kit/tools/check_d2.py 図.svg [図.svg ...] [--width 760]
+使い方: python _kit/tools/check_d2.py 図.svg [図.svg ...] [--width 760] [--shot [フォルダ]]
 満たさないものが1つでもあれば、終了コード1を返す。
+--shot を付けると、表示した図を画像（PNG）で保存する。フォルダを省くと一時フォルダに保存する。
 """
 
 import argparse
 import sys
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -136,7 +138,11 @@ def main():
     parser = argparse.ArgumentParser(description="D2で描いた図を、本文と同じ表示幅で開いて測る")
     parser.add_argument("figures", nargs="+", type=Path, help="図（.svg）")
     parser.add_argument("--width", type=int, default=760, help="表示幅（px）")
+    parser.add_argument("--shot", type=Path, nargs="?", const=Path(tempfile.gettempdir()) / "courseware-figures",
+                        help="表示した図をPNGで保存するフォルダ（省くと一時フォルダ）")
     args = parser.parse_args()
+    if args.shot:
+        args.shot.mkdir(parents=True, exist_ok=True)
 
     failed = False
     with sync_playwright() as p:
@@ -144,8 +150,9 @@ def main():
         page = browser.new_page(viewport={"width": args.width + 40, "height": 900})
         for path in args.figures:
             svg = path.read_text(encoding="utf-8")
+            background = "#222222" if path.stem.endswith("-dark") else "#ffffff"
             page.set_content(
-                f'<body style="margin:20px"><div id="w" style="width:{args.width}px">{svg}</div>'
+                f'<body style="margin:20px;background:{background}"><div id="w" style="width:{args.width}px">{svg}</div>'
                 "<style>#w > svg{max-width:100%;height:auto;display:block}</style></body>"
             )
             page.wait_for_timeout(300)
@@ -156,6 +163,10 @@ def main():
             print(f"  {summary(r)}")
             for line in found:
                 print(f"  - {line}")
+            if args.shot:
+                shot = args.shot.resolve() / f"{path.stem}.png"
+                page.locator("#w").screenshot(path=str(shot))
+                print(f"  画像: {shot}")
         browser.close()
     sys.exit(1 if failed else 0)
 

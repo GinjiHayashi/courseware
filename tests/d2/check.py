@@ -114,6 +114,11 @@ def main():
         r = run(KIT / "tools/check_d2.py", "--width", "360", out / "data-flow-light.svg")
         report(r.returncode == 1 and "文字が小さすぎます" in r.stdout, "表示幅が狭いと、文字が小さすぎて落ちる", r.stdout)
 
+        r = run(KIT / "tools/check_d2.py", out / "operations-dark.svg", "--shot", work / "shot")
+        shot = work / "shot/operations-dark.png"
+        report(r.returncode == 0 and shot.exists() and shot.stat().st_size > 1000 and str(shot) in r.stdout,
+               "--shot で、表示した図をPNGで保存し、パスを示す", r.stdout + r.stderr)
+
         if args.out:
             shutil.rmtree(work)
 
