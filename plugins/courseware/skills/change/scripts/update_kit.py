@@ -48,6 +48,11 @@ def settings(apply):
             text = text[:chapters.end()] + f"{chapters[1]}python _kit/tools/build_plan.py\n" + text[chapters.end():]
         else:
             changes.append("_quarto.yml の pre-render が見つかりません。build_plan.py を手で足してください")
+    if not re.search(r"^crossref:", text, re.M):
+        changes.append("_quarto.yml に図の番号と説明の区切り（crossref）を足す")
+        block = '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n'
+        anchor = re.search(r"^(# 表紙に載せる.*\n)?chapter-descriptions:", text, re.M)
+        text = text[:anchor.start()] + block + text[anchor.start():] if anchor else text.rstrip("\n") + "\n\n" + block
     ignore = ROOT / ".gitignore"
     ignored = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
     if "/plan.qmd" not in ignored.split():

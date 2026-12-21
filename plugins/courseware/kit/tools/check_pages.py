@@ -158,6 +158,7 @@ class Checker:
                 callout = False
         if path.parent.parent == self.root / "lecture":
             self.sources(path, body)
+            self.figures(path, body)
         if path.parent.parent != self.root / "lecture" or stage not in FINISHED:
             return
         parts = [b.text for b in blocks(path) if b.kind == "heading" and b.level == 2 and b.text != "補足"]
@@ -184,6 +185,47 @@ class Checker:
         for n, number in targets.items():
             if n not in cited:
                 self.add(self.look, path, number, f"出典 {n} は、本文から指されていません")
+
+    def figures(self, path, body):
+        """図の枠（::: {#fig-f1}）に、ライト用とダーク用の画像と説明があるか、_unit.yml の図と合うかを調べる。"""
+        try:
+            unit = yaml.safe_load((path.parent / "_unit.yml").read_text(encoding="utf-8")) or {}
+            listed = {f.get("id"): f for f in unit.get("figures") or [] if isinstance(f, dict)}
+        except (OSError, AttributeError, yaml.YAMLError):
+            listed = {}  # 状態ファイルの不備は check_contract.py で調べる
+        placed, frame = set(), None
+        for number, line in enumerate(body + [""], 1):
+            start = re.match(r"\s*:::+\s*\{#fig-([\w-]+)", line)
+            if start:
+                frame = {"id": start[1], "line": number, "images": [], "text": []}
+                continue
+            if frame is None:
+                continue
+            if re.match(r"\s*:::+\s*$", line) or number > len(body):
+                self.figure(path, frame, listed)
+                placed.add(frame["id"].upper())
+                frame = None
+            elif re.search(r"!\[", line):
+                frame["images"] += re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)\{([^}]*)\}", line) or [("", "")]
+            elif line.strip():
+                frame["text"].append(line.strip())
+        for name, figure in listed.items():
+            if figure.get("status") == "approved" and figure.get("type") == "svg" and str(name).upper() not in placed:
+                self.add(self.must, path, 0, f"承認済みの図 {name} が、ページに置かれていません（::: {{#fig-{str(name).lower()}}}）")
+
+    def figure(self, path, frame, listed):
+        name, line = frame["id"].upper(), frame["line"]
+        if name not in listed:
+            self.add(self.must, path, line, f"図「fig-{frame['id']}」は、_unit.yml の figures にありません。ID は小文字で fig-f1 の形にしてください")
+        for mode in ("light", "dark"):
+            found = [src for src, attrs in frame["images"] if f".{mode}-content" in attrs]
+            if not found:
+                self.add(self.must, path, line, f"図 {name} に{'ライト' if mode == 'light' else 'ダーク'}用の画像がありません"
+                         f"（![](assets/{name}-{mode}.svg){{.{mode}-content}}）")
+            elif not re.search(rf"(^|/){name}-{mode}\.(svg|png)$", found[0]):
+                self.add(self.must, path, line, f"図 {name} の{mode}用の画像は assets/{name}-{mode}.svg にしてください（今は {found[0]}）")
+        if not frame["text"]:
+            self.add(self.must, path, line, f"図 {name} に説明がありません。画像の下の段落に、図で伝えたいことを1文で書いてください")
 
     def screens(self, sources):
         from playwright.sync_api import sync_playwright

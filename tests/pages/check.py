@@ -53,6 +53,15 @@ description: "名前からIPアドレスを調べる流れを学びます。"
 1. ルートに尋ねる
 2. `com` に尋ねる
 
+@fig-f1 のとおり、答えは順にたどって見つかります。
+
+::: {#fig-f1}
+[![](assets/F1-light.svg){.light-content}](assets/F1-light.svg)
+[![](assets/F1-dark.svg){.dark-content}](assets/F1-dark.svg)
+
+名前は、ルートから順に尋ねて調べる
+:::
+
 | 種類 | 例 |
 | --- | --- |
 | ルート | `a.root-servers.net` → 応答 |
@@ -91,6 +100,7 @@ dig example.com  # [例](/none.qmd) を行います。ことができます。
 
 1. []{#source-1}[RFC 1034](https://www.rfc-editor.org/rfc/rfc1034)
 """
+FIGURE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120"><rect width="320" height="120" fill="{}"/></svg>\n'
 GLOSSARY_TERM = "\n## DNS {#dns}\n\n名前をIPアドレスに変える仕組みです。\n"
 LONG = "この文は長さを確かめるための文で、" + "とても長い説明が続くので、" * 6 + "読みにくくなります。"
 
@@ -119,6 +129,10 @@ PAGE_CASES = [
     ("出典の行き先がない", MUST, PAGE, "[[1]](#source-1)", "[[2]](#source-2)", r"リンク先「#source-2」の見出しがありません"),
     ("本文から指されていない出典", LOOK, PAGE, "[[1]](#source-1){.cite}", "", r"出典 1 は、本文から指されていません"),
     ("古い出典の書き方", LOOK, PAGE, "[[1]](#source-1){.cite}", "（出典1）", r"「（出典1）」の書き方が1か所あります"),
+    ("ダーク用の画像がない図", MUST, PAGE, "[![](assets/F1-dark.svg){.dark-content}](assets/F1-dark.svg)\n", "", r"図 F1 にダーク用の画像がありません"),
+    ("説明がない図", MUST, PAGE, "名前は、ルートから順に尋ねて調べる\n", "", r"図 F1 に説明がありません"),
+    ("一覧にない図", MUST, PAGE, "::: {#fig-f1}", "::: {#fig-f9}", r"図「fig-f9」は、_unit.yml の figures にありません"),
+    ("置かれていない承認済みの図", MUST, "lecture/01-dns/_unit.yml", "status: approved, section: 問い合わせの流れ }", "status: approved, section: 問い合わせの流れ }\n  - { id: F2, type: svg, status: approved, section: 確かめ方 }", r"承認済みの図 F2 が、ページに置かれていません"),
     ("ビルドの警告", MUST, PAGE, "`dig` で確かめます。", "@fig-none のとおりです。`dig` で確かめます。", r"ビルドの警告: .*fig-none"),
     ("ビルドの失敗", MUST, PAGE, 'title: "DNSの名前解決"', 'title: "DNSの名前解決', r"ビルドに失敗しました"),
 ]
@@ -180,6 +194,10 @@ def add_unit(work):
 def finish_unit(work):
     (work / PAGE).write_text(PAGE_TEXT, encoding="utf-8")
     replace(work / "lecture/01-dns/_unit.yml", "stage: outline", "stage: review")
+    replace(work / "lecture/01-dns/_unit.yml", "figures: []", "figures:\n  - { id: F1, type: svg, status: approved, section: 問い合わせの流れ }")
+    (work / "lecture/01-dns/assets").mkdir(exist_ok=True)
+    for mode, color in (("light", "#ffffff"), ("dark", "#1b1f24")):
+        (work / f"lecture/01-dns/assets/F1-{mode}.svg").write_text(FIGURE_SVG.format(color), encoding="utf-8")
     with (work / GLOSSARY).open("a", encoding="utf-8") as file:
         file.write(GLOSSARY_TERM)
     cover = work / COVER

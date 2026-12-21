@@ -27,6 +27,10 @@ website:
         href: index.qmd
       - glossary.qmd
 
+# 図の番号と説明の区切り（「図 1　説明」）
+crossref:
+  title-delim: "　"
+
 # 表紙に載せる、章の説明（章の名前: 1文の説明）
 chapter-descriptions: {}
 

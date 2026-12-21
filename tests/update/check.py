@@ -65,6 +65,7 @@ def old_course(work):
     replace(work / "_quarto.yml", ', "plan.qmd"]', "]")
     replace(work / "_quarto.yml", "    - python _kit/tools/build_plan.py\n", "")
     replace(work / ".gitignore", "/plan.qmd\n", "")
+    replace(work / "_quarto.yml", '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n', "")
     (work / "_kit/tools/build_plan.py").unlink()
     (work / "_kit/VERSION").write_text("0.5.0\n", encoding="utf-8")
     replace(work / "_kit/tokens.json", '"baseColor": "#0047ab"', f'"baseColor": "{TEAL}"')
@@ -92,7 +93,7 @@ def main():
         code, log = run(work, sys.executable, str(SCRIPT), "--check")
         report(code == 0 and f"教材 0.5.0、プラグイン {VERSION}" in log, "版の違いを示す", log)
         for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典",
-                      ".devcontainer/Dockerfile", "postCreateCommand で requirements.txt", "requirements.txt（"):
+                      ".devcontainer/Dockerfile", "crossref", "postCreateCommand で requirements.txt", "requirements.txt（"):
             report(words in log, f"変わるところ：{words}", log)
         report(run(work, "git", "status", "--porcelain")[1] == "", "--check では何も変えない")
 
@@ -104,6 +105,7 @@ def main():
         report((work / "_kit/tools/build_plan.py").exists() and not (work / "_kit.new").exists(), "新しいキットのファイルが入り、作業用のフォルダが残らない")
         quarto = (work / "_quarto.yml").read_text(encoding="utf-8")
         report('"lecture/", "plan.qmd"]' in quarto and "    - python _kit/tools/build_plan.py\n" in quarto, "_quarto.yml に足す")
+        report(quarto.count("crossref:") == 1 and '  title-delim: "　"' in quarto, "_quarto.yml に図の区切りを足す")
         report("/plan.qmd" in (work / ".gitignore").read_text(encoding="utf-8").split(), ".gitignore に足す")
         page = (work / "lecture/01-ip/index.qmd").read_text(encoding="utf-8")
         report("手順です[[1]](#source-1){.cite}。" in page and "使います[[2]](#source-2){.cite}。" in page, "本文の出典を [1] にする")
