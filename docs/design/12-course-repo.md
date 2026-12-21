@@ -114,11 +114,11 @@ website:
 | Gitの設定と認証 | Dev Containers拡張が手元の `.gitconfig` と認証情報を引き継ぐ | コンテナからpushする |
 | `gh` | Dev Container Feature（`github-cli`）で入れる | リポジトリとプルリクエストの操作 |
 | `gh` の認証 | `~/.config/gh` を教材ごとの名前付きボリュームに保存する。`git push` はVS Codeが手元の認証情報を渡すので、サインインは要らない。`gh` のコマンドを使うときだけ `gh auth login` する（段階1-10で確認） | コンテナを作り直しても再サインインしない |
-| Node.js | Dev Container Feature（`node`）で入れる | D2.jsの実行 |
+| Node.js | Dev Container Feature（`node`）で入れる | 今は使わない。段階3のコマ送りで要否を決める |
 
 Featureの正確な版は `devcontainer-lock.json` に記録し、ひな形に含めて配ります。Dev Containersが自動で作るファイルなので、Featureの指定を変えたときは作り直します。
 
-D2はコマンド版をDockerfileで入れ、D2.jsはキットの `package.json` で版を固定します。Node.jsのFeatureはDockerfileの処理の後に入るため、D2.jsはDockerfileでは入れられません。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
+D2はコマンド版をDockerfileで入れ、キットの `build_d2.py` から呼びます。D2.jsは使いません（段階2-1で決定）。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
 
 プラグインの開発も、同じ定義のコンテナで行います。教材と同じ環境で試すことで、手元とコンテナの違いによる不具合を防ぐためです。Dockerfileはひな形のものを直接参照し、開発用の追加は、手元のプラグインのフォルダを読み込む設定（環境変数 `CLAUDE_CODE_PLUGIN_DIRS`）だけにします。
 

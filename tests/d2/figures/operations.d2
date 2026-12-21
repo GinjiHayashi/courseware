@@ -1,0 +1,16 @@
+# 運用：誰が何を動かすか
+# 伝えたいこと：Composerが処理の順番を管理し、dbtの変更はGitHub Actionsが配置する
+
+direction: down
+
+gha: "GitHub Actions\ndbtのテストと配置" {class: service; icon: icons/github-actions.svg}
+composer: "Cloud Composer\n処理を順に実行" {class: service; icon: icons/cloud-composer.svg}
+dbt: "dbt\nSQLで変換" {class: service; icon: icons/dbt.svg}
+gcs: "Cloud Storage\n取り込み" {class: service; icon: icons/cloud-storage.svg}
+bq: "BigQuery\n3層のテーブル" {class: service; icon: icons/bigquery.svg}
+
+gha -> dbt: 配置 {class: control}
+composer -> gcs: 1. 取り込み {class: control}
+composer -> dbt: 2. 変換を実行 {class: control}
+dbt -> bq: SQLを実行 {class: flow}
+gcs -> bq: ロード {class: flow}
