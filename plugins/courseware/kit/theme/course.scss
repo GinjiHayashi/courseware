@@ -184,3 +184,18 @@ main .plan-warn { font-weight: 700; color: $kit-color-accent; }
     }
   }
 }
+
+/* 図の枠。枠は付けず、下に番号と説明を中央そろえで置く */
+main .quarto-float.quarto-figure {
+  margin: $kit-space-block-y 0;
+  figure { margin: 0; }
+  a:has(> img) { display: block; }
+  img { margin: 0 auto; }
+  .quarto-float-caption-bottom {
+    margin-top: .5rem;
+    font-size: .9375rem;
+    line-height: 1.7;
+    color: $kit-color-subtle;
+    text-align: center;
+  }
+}

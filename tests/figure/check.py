@@ -6,6 +6,7 @@
 使い方: python tests/figure/check.py
 """
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -34,6 +35,26 @@ def front(path):
     text = path.read_text(encoding="utf-8")
     match = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
     return (yaml.safe_load(match.group(1)), match.group(2)) if match else ({}, text)
+
+
+def build(source, out):
+    return subprocess.run([sys.executable, "-B", KIT / "tools/build_d2.py", source, "--out", out], capture_output=True, text=True)
+
+
+def check_one_figure(tmp, sample):
+    """図を1枚だけ作り直したとき、ほかの図のファイルが変わらないかを確かめる（change の図の修正）。"""
+    out = tmp / "assets"
+    for name in ("F1", "F2"):
+        (tmp / f"{name}.d2").write_text(sample, encoding="utf-8")
+        build(tmp / f"{name}.d2", out)
+    digest = lambda: {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.iterdir())}
+    before = digest()
+    (tmp / "F1.d2").write_text(sample + "\nadded: 足した箱\n", encoding="utf-8")
+    r = build(tmp / "F1.d2", out)
+    after = digest()
+    report(r.returncode == 0 and before["F1-light.svg"] != after["F1-light.svg"], "直した図だけが作り直される", r.stderr)
+    others = [n for n in before if not n.startswith("F1-") and before[n] != after.get(n)]
+    report(set(before) == set(after) and not others, "ほかの図のファイルは変わらない", others)
 
 
 def main():
@@ -89,6 +110,7 @@ def main():
             r = subprocess.run([sys.executable, "-B", KIT / "tools/check_d2.py", Path(tmp) / "F1-light.svg",
                                 Path(tmp) / "F1-dark.svg"], capture_output=True, text=True)
             report(r.returncode == 0, "見本が検査に合格する", r.stdout + r.stderr)
+            check_one_figure(Path(tmp), sample.group(1))
 
     if report.failed:
         sys.exit("\n合格しなかった項目があります")
