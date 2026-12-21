@@ -26,6 +26,8 @@ CONCEPTS = ("_plan/knowledge-map.md", "knowledge-map", ["ID", "概念", "説明"
 CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
 UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
 OUTLINE = ["節", "狙い", "素材", "図の候補"]
+PROPOSALS = ("_plan/proposals.md", "initialized", ["日付", "場所", "提案", "状態"])
+PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
 LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
@@ -134,6 +136,8 @@ class Checker:
         chapters = self.table(CHAPTERS, stage)
         units = self.table(UNITS, stage, UNIT_NAME)
         self.table(LIBRARIES, stage)
+        for row in self.table(PROPOSALS, stage) or []:
+            self.choice(self.root / PROPOSALS[0], row, "状態", PROPOSAL_STATES, f"{row['日付']} の提案の")
 
         for row in materials or []:
             self.choice(self.root / MATERIALS[0], row, "扱い", MATERIAL_USES, f"{row['ID']} の")
