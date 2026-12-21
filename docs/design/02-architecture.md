@@ -27,7 +27,7 @@ courseware/              # 学習教材の作成だけを扱うリポジトリ
    ├─ agents/            # 役割ごとのサブエージェント
    ├─ kit/               # デザインの正本と検査スクリプト
    ├─ templates/         # サイト、ユニット、指示書、devcontainer、CIのひな形
-   ├─ hooks/hooks.json   # 保護と自動検査（後の段階）
+   ├─ hooks/hooks.json   # 質問の答え方の注意（段階1）、保護と自動検査（後の段階）
    ├─ workflows/         # 一括処理（後の段階）
    └─ evals/             # スキルの回帰確認（後の段階）
 ```
