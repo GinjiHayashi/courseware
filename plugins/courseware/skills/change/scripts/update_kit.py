@@ -1,0 +1,117 @@
+"""教材の _kit/ を、プラグインのキットの版に入れ替える。
+
+ベースカラーは教材のものを残す。キットの版が前提にするひな形の設定
+（_quarto.yml のページと前処理、.gitignore）を足し、ページの古い書き方
+（出典の「（出典1）」）を新しい書き方に直す。Pythonの標準ライブラリだけで動く。
+
+使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
+--check を付けると、版の違いと、変わるところだけを示す。
+"""
+
+import argparse
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parents[3]
+KIT = PLUGIN / "kit"
+ROOT = Path.cwd()
+
+
+def version(path):
+    return path.read_text(encoding="utf-8").strip() if path.exists() else "不明"
+
+
+def plugin_version():
+    return json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+
+
+def settings(apply):
+    """キットが前提にする設定のうち、足りないものを返す。apply なら足す。"""
+    changes = []
+    quarto = ROOT / "_quarto.yml"
+    text = quarto.read_text(encoding="utf-8")
+    render = re.search(r"^(\s*render:\s*\[)(.*)(\])", text, re.M)
+    if render and "plan.qmd" not in render[2]:
+        changes.append('_quarto.yml の render に "plan.qmd"（計画の一覧）を足す')
+        text = text[:render.start(2)] + render[2] + ', "plan.qmd"' + text[render.end(2):]
+    elif not render:
+        changes.append('_quarto.yml の render が見つかりません。"plan.qmd" を手で足してください')
+    chapters = re.search(r"^(\s*- )python _kit/tools/build_chapters\.py\n", text, re.M)
+    if "build_plan.py" not in text:
+        if chapters:
+            changes.append("_quarto.yml の pre-render に build_plan.py を足す")
+            text = text[:chapters.end()] + f"{chapters[1]}python _kit/tools/build_plan.py\n" + text[chapters.end():]
+        else:
+            changes.append("_quarto.yml の pre-render が見つかりません。build_plan.py を手で足してください")
+    ignore = ROOT / ".gitignore"
+    ignored = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
+    if "/plan.qmd" not in ignored.split():
+        changes.append(".gitignore に /plan.qmd を足す")
+        ignored = ignored.replace("/_kit/theme/tokens-*.scss\n", "/_kit/theme/tokens-*.scss\n/plan.qmd\n", 1)
+        if "/plan.qmd" not in ignored:
+            ignored += "/plan.qmd\n"
+    if apply:
+        quarto.write_text(text, encoding="utf-8")
+        ignore.write_text(ignored, encoding="utf-8")
+    return changes
+
+
+def sources(apply):
+    """ページの「（出典1）」を [1] のリンクにし、出典の欄に行き先を付ける。直すページの一覧を返す。"""
+    changed = []
+    for page in sorted(ROOT.glob("lecture/*/index.qmd")):
+        text = page.read_text(encoding="utf-8")
+        new = re.sub(r"（出典(\d+)）", r"[[\1]](#source-\1){.cite}", text)
+        part = re.search(r"^## 出典[ \t]*\n(.*?)(?=^## |\Z)", new, re.M | re.S)
+        if part:
+            listed = re.sub(r"^(\d+)\. (?!\[\]\{#source-)", lambda m: f"{m[1]}. []{{#source-{m[1]}}}",
+                            part[1], flags=re.M)
+            new = new[:part.start(1)] + listed + new[part.end(1):]
+        if new != text:
+            changed.append(f"{page.relative_to(ROOT)} の出典の書き方を [1] にする")
+            if apply:
+                page.write_text(new, encoding="utf-8")
+    return changed
+
+
+def replace_kit():
+    tokens = ROOT / "_kit/tokens.json"
+    color = json.loads(tokens.read_text(encoding="utf-8"))["baseColor"]
+    work = ROOT / "_kit.new"
+    shutil.rmtree(work, ignore_errors=True)
+    shutil.copytree(KIT, work, ignore=shutil.ignore_patterns("__pycache__", "tokens-*.scss"))
+    new_tokens = work / "tokens.json"
+    current = json.loads(new_tokens.read_text(encoding="utf-8"))["baseColor"]
+    text = new_tokens.read_text(encoding="utf-8")
+    new_tokens.write_text(text.replace(f'"baseColor": "{current}"', f'"baseColor": "{color}"', 1), encoding="utf-8")
+    (work / "VERSION").write_text(plugin_version() + "\n", encoding="utf-8")
+    shutil.rmtree(ROOT / "_kit")
+    work.rename(ROOT / "_kit")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if not (ROOT / "_kit/tokens.json").exists() or not (ROOT / "_quarto.yml").exists():
+        sys.exit("教材リポジトリのルートで実行してください")
+    old, new = version(ROOT / "_kit/VERSION"), plugin_version()
+    print(f"キットの版: 教材 {old}、プラグイン {new}")
+    if old == new:
+        print("キットは最新です")
+        return
+    changes = settings(apply=not args.check) + sources(apply=not args.check)
+    if args.check:
+        print("入れ替えると変わるところ:\n- _kit/ をプラグインのキットにする（ベースカラーは残す）")
+        print("".join(f"- {c}\n" for c in changes), end="")
+        return
+    replace_kit()
+    print(f"キットを {new} に入れ替えました")
+    print("".join(f"- {c}\n" for c in changes), end="")
+
+
+if __name__ == "__main__":
+    main()

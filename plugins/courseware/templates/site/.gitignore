@@ -2,6 +2,7 @@
 /_site/
 /.quarto/
 /_kit/theme/tokens-*.scss
+/plan.qmd
 __pycache__/
 
 # 資料（著作物なのでGitに入れない）

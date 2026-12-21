@@ -60,6 +60,7 @@ def check_course(parent, title, color):
     report(course["stage"] == "initialized", "状態が initialized")
     report(json.loads((work / "_kit/tokens.json").read_text(encoding="utf-8"))["baseColor"] == color, "ベースカラー")
     report((work / "_kit/VERSION").read_text().strip() == version, "キットの版", version)
+    report(all((work / f).is_dir() for f in ("library/raw", "library/sources")), "資料の置き場所ができる")
 
     lock = json.loads((work / ".devcontainer/devcontainer-lock.json").read_text(encoding="utf-8"))
     report(set(lock["features"]) == set(container["features"]), "コンテナの部品の指定と、版の記録が一致する")

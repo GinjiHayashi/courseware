@@ -50,7 +50,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/init_course.py" --check --name <リポジ�
 
 次の内容を伝えて止まります。
 
-1. VS Codeで、作ったフォルダを開く（`code "<作ったフォルダ>"`）
-2. コマンドパレットで「Dev Containers: Reopen in Container」を実行する。初回は、環境を作るので時間がかかる
-3. 初回だけ、コンテナの中でClaude Codeにサインインし、フォルダを信頼する。プラグインは自動で入っている
-4. `/courseware:new` を呼ぶと、続きから進む
+1. 教材のもとになる資料を、Markdownで `<作ったフォルダ>/library/sources/` に置く。あとから置いてもよい
+2. VS Codeで、作ったフォルダを開く（`code "<作ったフォルダ>"`）
+3. コマンドパレットで「Dev Containers: Reopen in Container」を実行する。初回は、環境を作るので時間がかかる
+4. 初回だけ、コンテナの中でClaude Codeにサインインし、フォルダを信頼する。プラグインは自動で入っている
+5. 初回だけ、コンテナができたら、コマンドパレットで「Developer: Reload Window」を実行する。実行しないと、拡張機能に courseware のスキルが出ないことがある
+6. `/courseware:new` を呼ぶと、続きから進む

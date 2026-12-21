@@ -31,6 +31,8 @@ description: 学習教材を新しく作る、続きを進める。教材の初�
 | あり | 外 | 教材名と今の段階を示して止まる。「続きはコンテナの中で進めます。VS Codeでこのフォルダを開き、『Reopen in Container』を実行してください」と伝える |
 | あり | 中 | 教材名と今の段階を示して、次へ進む（下の「2」） |
 
+教材がコンテナの中にあるときは、`python3 "${CLAUDE_SKILL_DIR}/../change/scripts/update_kit.py" --check` でキットの版も確かめます。古ければ、「キットの新しい版があります。`/courseware:change キットを更新して` で取り込めます」と1行伝え、そのまま進みます。
+
 ## 2. 次の段階へ進む
 
 `_plan/course.yml` の `stage` で分かれます。

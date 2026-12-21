@@ -34,6 +34,7 @@ PHRASES = [
 def plain(text):
     """Markdownの記号を除き、画面に出る文字だけにする。"""
     text = re.sub(r"\$[^$]+\$", "式", text)
+    text = re.sub(r"\[\[\d+\]\]\(#source-\d+\)(\{[^}]*\})?", "", text)  # 出典を指す [1] は文に数えない
     text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?", r"\1", text)
     text = re.sub(r"\[([^\]]*)\]\{[^}]*\}", r"\1", text)
     return re.sub(r"\*\*|`|\n|</?\w[^>]*>", "", text).strip()

@@ -1,0 +1,134 @@
+"""update_kit.py が、古い版のキットで作った教材を、今の版に入れ替えるかを確かめる。
+
+0.5.0 のひな形の形（計画の一覧ページがない、出典が「（出典1）」）の教材を作り、
+入れ替え前の確認、入れ替え、ベースカラーの保持、設定とページの書き方の更新、
+2回目の実行、ビルドと検査を調べる。
+使い方: python tests/update/check.py
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[2]
+PLUGIN = ROOT / "plugins/courseware"
+SCRIPT = PLUGIN / "skills/change/scripts/update_kit.py"
+VERSION = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+TEAL = "#1f7a8c"
+PAGE = """\
+---
+title: "IPの役割"
+description: "IPを学びます。"
+---
+
+## 本文
+
+IPは運ぶ手順です（出典1）。番号を使います（出典2）。
+
+## 出典
+
+1. [RFC 791](https://www.rfc-editor.org/rfc/rfc791.txt)
+2. 教科書、第3章
+"""
+
+
+def report(ok, label, detail=""):
+    print(f"  {'OK' if ok else 'NG'}  {label}")
+    if not ok:
+        print("      " + str(detail).replace("\n", "\n      ")[:2000])
+        report.failed = True
+
+
+report.failed = False
+
+
+def run(work, *args):
+    result = subprocess.run(list(args), cwd=work, capture_output=True, text=True)
+    return result.returncode, result.stdout + result.stderr
+
+
+def replace(path, old, new):
+    text = path.read_text(encoding="utf-8")
+    assert old in text, (path, old)
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def old_course(work):
+    """0.5.0 のひな形とキットで作った教材と同じ形にする。"""
+    shutil.copytree(PLUGIN / "templates/site", work)
+    shutil.copytree(PLUGIN / "kit", work / "_kit", ignore=shutil.ignore_patterns("__pycache__"))
+    replace(work / "_quarto.yml", ', "plan.qmd"]', "]")
+    replace(work / "_quarto.yml", "    - python _kit/tools/build_plan.py\n", "")
+    replace(work / ".gitignore", "/plan.qmd\n", "")
+    (work / "_kit/tools/build_plan.py").unlink()
+    (work / "_kit/VERSION").write_text("0.5.0\n", encoding="utf-8")
+    replace(work / "_kit/tokens.json", '"baseColor": "#0047ab"', f'"baseColor": "{TEAL}"')
+    page = work / "lecture/01-ip/index.qmd"
+    page.parent.mkdir(parents=True)
+    page.write_text(PAGE, encoding="utf-8")
+    replace(work / "_quarto.yml", '      - text: "はじめに"\n        href: index.qmd\n',
+            '      - text: "はじめに"\n        href: index.qmd\n      - section: "IP"\n        contents:\n          - lecture/01-ip/index.qmd\n')
+    replace(work / "_quarto.yml", "chapter-descriptions: {}", 'chapter-descriptions:\n  "IP": "IPを学びます。"')
+    for args in (["git", "init", "-q", "-b", "main"], ["git", "add", "-A"],
+                 ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "old"]):
+        run(work, *args)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "course"
+        old_course(work)
+
+        print("\n入れ替える前の確認")
+        code, log = run(work, sys.executable, str(SCRIPT), "--check")
+        report(code == 0 and f"教材 0.5.0、プラグイン {VERSION}" in log, "版の違いを示す", log)
+        for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典"):
+            report(words in log, f"変わるところ：{words}", log)
+        report(run(work, "git", "status", "--porcelain")[1] == "", "--check では何も変えない")
+
+        print("\n入れ替え")
+        code, log = run(work, sys.executable, str(SCRIPT))
+        report(code == 0 and f"キットを {VERSION} に入れ替えました" in log, "入れ替える", log)
+        report((work / "_kit/VERSION").read_text().strip() == VERSION, "キットの版を記録する")
+        report(json.loads((work / "_kit/tokens.json").read_text(encoding="utf-8"))["baseColor"] == TEAL, "ベースカラーは教材のものを残す")
+        report((work / "_kit/tools/build_plan.py").exists() and not (work / "_kit.new").exists(), "新しいキットのファイルが入り、作業用のフォルダが残らない")
+        quarto = (work / "_quarto.yml").read_text(encoding="utf-8")
+        report('"lecture/", "plan.qmd"]' in quarto and "    - python _kit/tools/build_plan.py\n" in quarto, "_quarto.yml に足す")
+        report("/plan.qmd" in (work / ".gitignore").read_text(encoding="utf-8").split(), ".gitignore に足す")
+        page = (work / "lecture/01-ip/index.qmd").read_text(encoding="utf-8")
+        report("手順です[[1]](#source-1){.cite}。" in page and "使います[[2]](#source-2){.cite}。" in page, "本文の出典を [1] にする")
+        report("1. []{#source-1}[RFC 791]" in page and "2. []{#source-2}教科書" in page, "出典の欄に行き先を付ける")
+        report("（出典" not in page, "古い書き方が残らない")
+
+        print("\n2回目")
+        before = run(work, "git", "diff")[1]
+        code, log = run(work, sys.executable, str(SCRIPT))
+        report(code == 0 and "キットは最新です" in log and run(work, "git", "diff")[1] == before, "何も変えない", log)
+
+        print("\nビルドと検査")
+        code, log = run(work, "quarto", "render")
+        report(code == 0 and "WARN" not in log and (work / "_site/plan.html").exists(), "警告なくビルドでき、計画の一覧ページができる", log[-1500:])
+        code, log = run(work, sys.executable, "_kit/tools/check_text.py")
+        report(code == 0 and "確かめるところはありません" in log, "文章の検査", log)
+        status = run(work, "git", "status", "--porcelain")[1]
+        report("plan.qmd" not in status, "計画の一覧ページは Git の差分に出ない", status)
+
+        print("\n設定が見つからないとき")
+        other = Path(tmp) / "other"
+        old_course(other)
+        replace(other / "_quarto.yml", '  render: ["index.qmd", "glossary.qmd", "lecture/"]\n', "")
+        code, log = run(other, sys.executable, str(SCRIPT))
+        report(code == 0 and re.search(r"render が見つかりません。.*手で足して", log) is not None, "手で足すよう伝える", log)
+
+    if report.failed:
+        sys.exit(1)
+    print("\nすべて合格しました")
+
+
+if __name__ == "__main__":
+    main()
