@@ -1,9 +1,10 @@
-"""tokens.json から、ページのテーマで使うSCSSの変数を作る。
+"""tokens.json から、ページのテーマで使うSCSSの変数と、図の色の表を作る。
 
-quarto render の前に自動で実行される。
+quarto render の前に自動で実行される。図を作る前に、手で実行してもよい。
 
 使い方: python _kit/tools/build_theme.py
-出力:   _kit/theme/tokens-light.scss と _kit/theme/tokens-dark.scss
+出力:   _kit/theme/tokens-light.scss、_kit/theme/tokens-dark.scss
+        _kit/palette.json（図の色。ライト用とダーク用の、構成図用 diagram とグラフ用 chart）
 """
 
 import json
@@ -32,6 +33,45 @@ def resolve_colors(tokens, mode):
         name: value if isinstance(value, str) else mix(base, value["base"], value["with"])
         for name, value in tokens["colors"][mode].items()
     }
+
+
+def resolve(tokens, mode, value):
+    """色の指定を1つの色にする。of があれば、ベースカラーの代わりにページの色に混ぜる。"""
+    if isinstance(value, str):
+        return value
+    origin = resolve_colors(tokens, mode)[value["of"]] if "of" in value else tokens["baseColor"]
+    return mix(origin, value["base"], value["with"])
+
+
+def chart_colors(tokens, mode):
+    """グラフの色。ベースカラーごとの差し替え（seriesOverride）もここで当てる。"""
+    chart = tokens["chart"]
+    colors = {name: resolve(tokens, mode, value) for name, value in chart[mode].items() if not isinstance(value, list)}
+    for name in ("series", "ordered"):
+        colors[name] = [resolve(tokens, mode, value) for value in chart[mode][name]]
+    override = chart.get("seriesOverride", {}).get(tokens["baseColor"], {})
+    for index, color in override.get(mode, {}).items():
+        colors["series"][int(index)] = color
+    colors["accent"] = colors["series"][0]
+    return colors
+
+
+def palette(tokens):
+    """図の色の表。作図役は、図の中でこの値だけを使う。"""
+    return {
+        mode: {
+            "diagram": {name: resolve(tokens, mode, value) for name, value in tokens["diagram"][mode].items()},
+            "chart": chart_colors(tokens, mode),
+        }
+        for mode in MODES
+    }
+
+
+def write(path, text):
+    # 中身が同じなら書き直さない（quarto preview が変更とみなすのを防ぐ）
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8")
+        print(f"作成: {path}")
 
 
 def kebab(name):
@@ -69,12 +109,8 @@ def main():
         options = "、".join(tokens["baseColorOptions"])
         sys.exit(f"baseColor は次から選んでください: {options}（今の値: {tokens['baseColor']}）")
     for mode in MODES:
-        path = KIT / "theme" / f"tokens-{mode}.scss"
-        text = to_scss(tokens, mode)
-        # 中身が同じなら書き直さない（quarto preview が変更とみなすのを防ぐ）
-        if not path.exists() or path.read_text(encoding="utf-8") != text:
-            path.write_text(text, encoding="utf-8")
-            print(f"作成: {path}")
+        write(KIT / "theme" / f"tokens-{mode}.scss", to_scss(tokens, mode))
+    write(KIT / "palette.json", json.dumps(palette(tokens), ensure_ascii=False, indent=2) + "\n")
 
 
 if __name__ == "__main__":

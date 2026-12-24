@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 文言の修正 | 該当の節。用語集と表紙も含む | `check_text.py`（変えたファイル）、`quarto render <変えたファイル>` | 「直した表現」に足す |
 | 節の追加、削除、並べ替え | `_notes/outline.md`、その節。節に触れているTL;DR、全体像、確認問題 | `check_text.py`（そのページ）、`check_contract.py`、`check_pages.py` | 足さない |
-| 図の修正 | その図の原稿（`_figures/<図ID>/`）と、その図のSVG（`assets/<図ID>-*`）。説明の文を直すときは、その図の枠 | その図の検査（`check_d2.py` か `check_chart.py`）、`check_pages.py`、`quarto render <そのページ>` | 足さない |
+| 図の修正 | その図の原稿（`_figures/<図ID>/`）と、その図のSVG（`assets/<図ID>-*`）。説明の文を直すときは、その図の枠 | `pick_figure.py`（その図の検査を含む）、`check_pages.py`、`quarto render <そのページ>` | 足さない |
 | 図の追加 | その図の指示書、原稿、SVG、`_unit.yml` の `figures`、図を置く節 | 図の修正と同じ。加えて `check_contract.py` | 足さない |
 | キットの更新 | `_kit/`、`update_kit.py` が示す設定とページの書き方 | `check_contract.py`、`check_text.py`、`check_pages.py` | 足さない |
 
@@ -30,15 +30,16 @@
 
 ## 図の修正
 
-`courseware:figure-static` を読み込んでから進めます。図は、`_unit.yml` の `figures` にある図ID（例：F2）で指します。ページの「図 2」から指されたときは、ページの上から数えて図IDを引きます。
+`courseware:figure-static` を読み込んでから進めます。図は、`_unit.yml` の `figures` にある図ID（例：F2）で指します。ページの「図 2」から指されたときは、ページの上から数えて図IDを引きます。見せる画像はライト用だけにし、ダーク用は図が確定してから作ります。
 
-1. 作図役（`courseware:illustrator`）に、ユニットのID、図ID、直す内容を渡して頼む。原稿を直し、その図だけをビルドし直し、その図の検査に通すまでを任せる
-2. `git status --short` で、変わったのが `_figures/<図ID>/` と `assets/<図ID>-*` だけかを確かめる。ほかに変わったファイルがあれば `git restore` で戻し、そのことを示す
-3. 図の説明の文を直す依頼なら、ページの枠の最後の段落だけを直す
-4. `check_pages.py` と `quarto render <そのページ>` を実行する
-5. 差分を示すときは、作図役の報告と、ライト、ダークの画像（`--shot` で作ったもの）も示す
+1. 作図役（`courseware:illustrator`）に、ユニットのID、図ID、直す内容（指摘）を渡して頼む。作図役は、指摘に応える3案を `_figures/<図ID>/candidates/a/`〜`c/` に作り、ライト用で検査に通す
+2. `git status --short` で、何も変わっていないことを確かめる（`candidates/` はGitに出ない）。変わったファイルがあれば `git restore` で戻し、そのことを示す
+3. 3案のライト用の画像を並べて示し、「どの案にしますか」と尋ねて止まる。選んだ案にさらに指摘があれば、1からくり返す
+4. 教材のルートで `python _kit/tools/pick_figure.py lecture/<ID> <図ID> <a|b|c>` を実行する。選んだ原稿が入り、ライト用とダーク用が書き出されて検査され、ほかの案が消える
+5. 図の説明の文を直す依頼なら、ページの枠の最後の段落だけを直す
+6. `check_pages.py` と `quarto render <そのページ>` を実行する。変わったのが `_figures/<図ID>/` と `assets/<図ID>-*` だけかを `git status --short` で確かめる
 
-指示書の「必ず含める情報」が変わる直しは、指示書も直します。これは範囲が広がるので、2で確認を受けます。
+説明の文だけを直す依頼では、作図役を呼ばず、5と6だけを行います。指示書の「必ず含める情報」が変わる直しは、指示書も直します。これは範囲が広がるので、2で確認を受けます。
 
 ## 図の追加
 
@@ -48,9 +49,11 @@
 2. `${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` を写して、`_figures/<図ID>/brief.md` に指示書を書く。中身は依頼と、その節の本文と `library/sources/` から取る
 3. `_unit.yml` の `figures` に `{ id, type: svg, status: todo, section }` を足す
 4. 指示書を示し、「この指示書で図を作ってよいですか」と尋ねて止まる。この確認は、2の確認とまとめてよい
-5. 作図役に頼み、図の修正の2と同じく `git status --short` で確かめる
-6. その節の、図が説明する段落のあとに枠を置き、本文から `@fig-<図IDの小文字>` で指す。枠の書き方は `courseware:design-system` の「図」に従う
-7. `_unit.yml` の `status` を `approved` にし、`check_contract.py`、`check_pages.py`、`quarto render <そのページ>` を実行する
+5. 作図役に頼む。`git status --short` で、変わったのが `_figures/<図ID>/` と `assets/<図ID>-light.svg` と `_unit.yml` だけかを確かめる
+6. ライト用の画像を示し、「この図でよいですか。直したいところがあれば教えてください」と尋ねて止まる。指摘があれば、図の修正の1〜3と同じく3案を作って選んでもらう
+7. 教材のルートで `python _kit/tools/pick_figure.py lecture/<ID> <図ID> [a|b|c]` を実行する。1案のまま承認されたときは、案の名前を付けない
+8. その節の、図が説明する段落のあとに枠を置き、本文から `@fig-<図IDの小文字>` で指す。枠の書き方は `courseware:design-system` の「図」に従う
+9. `_unit.yml` の `status` を `approved` にし、`check_contract.py`、`check_pages.py`、`quarto render <そのページ>` を実行する
 
 `_notes/decisions.md` に、日付、足した図、理由を1行足します。コミットの接頭辞は、修正も追加も `figure:` にします。
 
@@ -68,7 +71,8 @@
 2. `git switch -c change/kit-<版>` でブランチを作り、`--check` を外して実行する。ファイルを自分でコピーしたり、書き換えたりしない
 3. `quarto render` と、3つの検査を実行する。「必ず直す」が出たら、直し方を示して止まる。キットの不具合のことがあるので、ページを書き換えて合わせない
 4. 差分は、`git diff --stat` と、`_kit/` 以外の差分（設定、ページ、コンテナの定義）を示す。コミットの文は `kit: キットを <版> に更新する`
-5. コンテナの定義（`.devcontainer/`）が変わったときは、マージのあとで「Dev Containers: Rebuild Container でコンテナを作り直してください」と伝える。作り直すまで、新しく入る道具（例：Matplotlib）は使えない
+5. 「描き直しが要る図」が出たときは、図の一覧を示し、図の修正として頼めることを伝える。キットの更新の中では描き直さない
+6. コンテナの定義（`.devcontainer/`）が変わったときは、マージのあとで「Dev Containers: Rebuild Container でコンテナを作り直してください」と伝える。作り直すまで、新しく入る道具（例：Matplotlib）は使えない
 
 ## 資料が足りないとき
 

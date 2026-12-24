@@ -1,13 +1,21 @@
-"""作図役（illustrator）と、静的な図のスキル（figure-static）の書き方を確かめる。
+"""図の作り方（作図役、figure-static、色の表、check_figure.py、pick_figure.py）を確かめる。
 
-役割の定義に要る項目、読み込むスキルの有無、指示書のひな形の見出しを調べる。
-スキルに載せたD2の見本が、実際に描けて検査を通ることも確かめる。
+- 作図役の定義と、スキル、指示書のひな形の書き方
+- 色の表（palette.json）：試作の配色と同じか、系列の色を3種類の色覚でも見分けられるか
+- 見本の図（試作の2つの構成図とグラフ）を、約束どおりライト用とダーク用に作れて、検査に通るか
+- わざと崩した図が、検査で落ちるか
+- 3案から1つを確定すると、ダーク用ができて案が消え、ほかの図が変わらないか。案がGitに入らないか
 
-使い方: python tests/figure/check.py
+使い方: python tests/figure/check.py [--out 画像の出力先]
 """
 
+import argparse
 import hashlib
+import json
+import os
 import re
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -19,6 +27,17 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins/courseware"
 KIT = PLUGIN / "kit"
+FIGURES = Path(__file__).resolve().parent / "figures"
+sys.path.insert(0, str(KIT / "tools"))
+sys.path.insert(0, str(FIGURES))
+from build_theme import palette  # noqa: E402
+from check_figure import MIN_DELTA, closest  # noqa: E402
+
+# 試作の配色（prototype/d2/theme/palette-*.d2、ベースカラー #0047ab）
+PROTOTYPE = {"group-bg": "#f0f4fa", "group-line": "#bfd1ea", "group-label": "#003989", "card-line": "#8cacd9",
+             "layer-3": "#002e6f", "layer-2-bg": "#e6edf7", "line": "#336cbc", "ctl": "#80a3d5"}
+SAMPLES = ("data-flow", "operations", "ttl")
+GIT_USER = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
 
 
 def report(ok, label, detail=""):
@@ -31,33 +50,26 @@ def report(ok, label, detail=""):
 report.failed = False
 
 
+def run(*args, cwd=None):
+    return subprocess.run([sys.executable, "-B", *map(str, args)], capture_output=True, text=True, cwd=cwd)
+
+
+def git(work, *args):
+    return subprocess.run(["git", *args], cwd=work, capture_output=True, text=True, check=True).stdout
+
+
 def front(path):
     text = path.read_text(encoding="utf-8")
     match = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
     return (yaml.safe_load(match.group(1)), match.group(2)) if match else ({}, text)
 
 
-def build(source, out):
-    return subprocess.run([sys.executable, "-B", KIT / "tools/build_d2.py", source, "--out", out], capture_output=True, text=True)
+def digest(folder):
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
-def check_one_figure(tmp, sample):
-    """図を1枚だけ作り直したとき、ほかの図のファイルが変わらないかを確かめる（change の図の修正）。"""
-    out = tmp / "assets"
-    for name in ("F1", "F2"):
-        (tmp / f"{name}.d2").write_text(sample, encoding="utf-8")
-        build(tmp / f"{name}.d2", out)
-    digest = lambda: {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.iterdir())}
-    before = digest()
-    (tmp / "F1.d2").write_text(sample + "\nadded: 足した箱\n", encoding="utf-8")
-    r = build(tmp / "F1.d2", out)
-    after = digest()
-    report(r.returncode == 0 and before["F1-light.svg"] != after["F1-light.svg"], "直した図だけが作り直される", r.stderr)
-    others = [n for n in before if not n.startswith("F1-") and before[n] != after.get(n)]
-    report(set(before) == set(after) and not others, "ほかの図のファイルは変わらない", others)
-
-
-def main():
+def check_definitions():
     print("作図役の定義")
     meta, body = front(PLUGIN / "agents/illustrator.md")
     report(meta.get("name") == "illustrator", "名前が illustrator", meta.get("name"))
@@ -75,21 +87,26 @@ def main():
         skill, _ = front(path) if path.exists() else ({}, "")
         report(path.exists() and not skill.get("disable-model-invocation"), f"スキル {name} があり、読み込める", path)
     report("_figures/" in body and "assets/" in body, "書き込む場所を書いている")
-    report("3回" in body, "直す回数の上限を書いている")
+    report("3回" in body and "3案" in body and "ダーク用" in body, "直す回数、3案、ダーク用を作らないことを書いている")
 
     print("\n静的な図のスキル")
     skill, text = front(PLUGIN / "skills/figure-static/SKILL.md")
     report(skill.get("name") == "figure-static" and skill.get("user-invocable") is False,
            "名前が figure-static で、ユーザーは直接呼ばない", skill)
-    for tool in re.findall(r"_kit/tools/([\w]+\.py)", text):
+    for tool in sorted(set(re.findall(r"_kit/tools/([\w]+\.py)", text))):
         report((KIT / "tools" / tool).exists(), f"手順のスクリプト {tool} がキットにある")
     for link in re.findall(r"\$\{CLAUDE_SKILL_DIR\}/([\w/.-]+)", text):
         report((PLUGIN / "skills/figure-static" / link).exists(), f"参照 {link} がある")
-    reference = (PLUGIN / "skills/figure-static/references/d2.md").read_text(encoding="utf-8")
-    style = (KIT / "d2/style.d2").read_text(encoding="utf-8")
-    classes = set(re.findall(r"^  ([\w-]+): \{", style, re.M))
-    named = set(re.findall(r"\| `([\w-]+)`", reference)) | {"layer-1", "layer-2", "layer-3"}
-    report(classes <= named, "共通スタイルのクラスを、すべて説明している", classes - named)
+    report("--mode light" in text and "candidates/" in text and "palette.json" in text,
+           "約束（--mode、案の置き場所、色の表）を書いている")
+    # D2 をやめたことを説明する文と、古い原稿を見つける処理だけは残してよい
+    allowed = re.compile(r"D2 などの[^。]*。|D2 の原稿[^\"]*|D2 は使えなくなった|D2 で描いた図|\*\.d2")
+    words = re.compile(r"\bD2\b|\.d2\b|build_chart|check_chart|build_d2|check_d2|COLORS\[")
+    left = [str(p.relative_to(PLUGIN)) for p in PLUGIN.rglob("*")
+            if p.suffix in (".md", ".py", ".json", ".yml") and words.search(allowed.sub("", p.read_text(encoding="utf-8")))]
+    report(not left, "プラグインに、D2 と作図のプログラムの記述が残っていない", left)
+    report(not (KIT / "d2").exists() and not (KIT / "tools/build_chart.py").exists(), "D2 の道具と build_chart.py がない")
+    report("d2" not in (PLUGIN / "templates/devcontainer/Dockerfile").read_text(encoding="utf-8").lower(), "Dockerfile に D2 がない")
 
     print("\n指示書のひな形")
     brief = (PLUGIN / "templates/figure/brief.md").read_text(encoding="utf-8")
@@ -98,20 +115,203 @@ def main():
     for row in ("ユニット", "置く節", "種類の目安", "使うデータ"):
         report(f"| {row} |" in brief, f"項目「{row}」がある")
 
-    print("\nスキルの見本")
-    sample = re.search(r"```d2\n(.*?)```", reference, re.S)
-    report(bool(sample), "D2の見本がある")
-    if sample:
-        with tempfile.TemporaryDirectory() as tmp:
-            source = Path(tmp) / "F1.d2"
-            source.write_text(sample.group(1), encoding="utf-8")
-            r = subprocess.run([sys.executable, "-B", KIT / "tools/build_d2.py", source], capture_output=True, text=True)
-            report(r.returncode == 0, "見本を描ける", r.stderr)
-            r = subprocess.run([sys.executable, "-B", KIT / "tools/check_d2.py", Path(tmp) / "F1-light.svg",
-                                Path(tmp) / "F1-dark.svg"], capture_output=True, text=True)
-            report(r.returncode == 0, "見本が検査に合格する", r.stdout + r.stderr)
-            check_one_figure(Path(tmp), sample.group(1))
 
+def check_palette():
+    print("\n色の表")
+    tokens = json.loads((KIT / "tokens.json").read_text(encoding="utf-8"))
+    colors = palette(tokens)
+    light, dark = colors["light"]["diagram"], colors["dark"]["diagram"]
+    report(all(light[k] == v for k, v in PROTOTYPE.items()), "構成図のライトの色が試作と同じ",
+           {k: (light[k], v) for k, v in PROTOTYPE.items() if light[k] != v})
+    report(set(light) == set(dark), "構成図のライトとダークで同じ名前の色がそろう", set(light) ^ set(dark))
+    report(dark["layer-2"] == dark["accent"] != light["accent"], "ダークの強調は、ページのダークの強調色と同じ明るさ")
+    chart = colors["light"]["chart"]
+    report(chart["accent"] == tokens["baseColor"], "グラフのライトの強調はベースカラー")
+    report(chart["ink"] == "#495057" and chart["axis"] == "#adb5bd", "グラフの黒系の基準色と軸線が設計書どおり")
+    for base in tokens["baseColorOptions"]:
+        tried = palette(dict(tokens, baseColor=base))
+        for mode in ("light", "dark"):
+            worst = min(closest(tried[mode]["chart"]["series"]).values())
+            report(worst[0] >= MIN_DELTA, f"{base} の{mode}で、系列の4色を3種類の色覚でも見分けられる（最小 {worst[0]:.1f}）", worst)
+
+
+def course(tmp):
+    """見本の教材を作る（キット、色の表、.gitignore、Git）。"""
+    work = tmp / "course"
+    work.mkdir()
+    shutil.copytree(KIT, work / "_kit", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copy(PLUGIN / "templates/site/.gitignore", work / ".gitignore")
+    r = run(work / "_kit/tools/build_theme.py", cwd=work)
+    assert r.returncode == 0, r.stderr
+    git(work, "init", "-q")
+    git(work, "add", "-A")
+    git(work, *GIT_USER, "commit", "-qm", "init")
+    report(not git(work, "ls-files", "_kit/palette.json"), "色の表（palette.json）は Git に入らない")
+    return work
+
+
+def check_samples(work, shots):
+    print("\n見本の図（試作の2つの構成図とグラフ）")
+    out = work / "out"
+    for name in SAMPLES:
+        for mode in ("light", "dark"):
+            r = run(FIGURES / f"{name}.py", "--mode", mode, "--out", out, cwd=work)
+            report(r.returncode == 0 and (out / f"{name}-{mode}.svg").exists(), f"{name} の{mode}を約束どおり書き出せる", r.stderr)
+    first = (out / "ttl-light.svg").read_text(encoding="utf-8")
+    run(FIGURES / "ttl.py", "--mode", "light", "--out", out, cwd=work)
+    report(first == (out / "ttl-light.svg").read_text(encoding="utf-8"), "作り直しても同じファイルになる")
+    report("<text" in first and "@font-face" in first, "文字が <text> のまま残り、書体が埋め込まれている")
+    files = sorted(out.glob("*.svg"))
+    r = run(work / "_kit/tools/check_figure.py", *files, "--shot", shots, cwd=work)
+    report(r.returncode == 0 and r.stdout.count(": 合格") == len(files) == 6, "6枚とも検査に合格する", r.stdout + r.stderr)
+    shot = shots / "data-flow-dark.png"
+    size = struct.unpack(">II", shot.read_bytes()[16:24]) if shot.exists() else (0, 0)
+    report(size[0] >= 760 and size[1] >= 300, "--shot で、図が写った画像を保存する", size)
+    return out
+
+
+def small(work, name, build):
+    """小さな構成図を作って保存し、パスを返す。"""
+    from common import Canvas, palette as colors
+
+    cv = Canvas("diagram")
+    size = build(cv, colors("light", "diagram"))
+    path = work / "bad" / f"{name}-light.svg"
+    cv.save(path, *size)
+    return path
+
+
+def box(cv, c, x, y, w, h, *lines, step=22.5, group=False):
+    fill, line = (c["group-bg"], c["group-line"]) if group else (c["card"], c["card-line"])
+    cv.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{line}"/>')
+    for i, text in enumerate(lines):
+        cv.text(x + 16, y + 31 + i * step, text, fill=c["ink"])
+
+
+def check_broken(work, out):
+    print("\n崩した図")
+    os.chdir(work)  # 見本の小道具は、教材のルートから色の表を読む
+    source = (out / "data-flow-light.svg").read_text(encoding="utf-8")
+    bad = work / "bad"
+    bad.mkdir()
+    edits = {
+        "種類がない": (lambda s: s.replace(' data-kind="diagram"', ""), "data-kind"),
+        "幅が pt": (lambda s: re.sub(r'width="(\d+)"', r'width="\1pt"', s, count=1), "px の数で書いてください"),
+        "幅が広い": (lambda s: re.sub(r'width="760" height="(\d+)" viewBox="0 0 760', r'width="900" height="\1" viewBox="0 0 900',
+                                     s, count=1), "表示幅 760px より広い"),
+        "表にない色": (lambda s: s.replace('stroke="', 'stroke="#ff0000" data-x="', 1), "色の表にない色 #ff0000"),
+        "外のファイル": (lambda s: s.replace("<style>", '<image href="icons/a.svg" x="0" y="0" width="1" height="1"/><style>', 1),
+                    "外のファイル「icons/a.svg」"),
+        "小さい文字": (lambda s: s.replace('font-size="13"', 'font-size="9"', 1), "文字が小さすぎます"),
+        "書体がない": (lambda s: re.sub(r"@font-face\{[^}]*\}", "", s), "埋め込まれていません"),
+        "書体に文字がない": (lambda s: s.replace(">ロード<", ">ロード鬱<", 1), "使った文字が入っていません: 鬱"),
+        "はみ出し": (lambda s: s.replace('>ロード<', ' dx="700">ロード<', 1), "はみ出しています"),
+    }
+    for label, (edit, message) in edits.items():
+        changed = edit(source)
+        if changed == source:
+            report(False, f"{label}：図を崩せた", "置き換えが効いていない")
+            continue
+        path = bad / f"{label}-light.svg"
+        path.write_text(changed, encoding="utf-8")
+        r = run(work / "_kit/tools/check_figure.py", path)
+        report(r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", r.stdout + r.stderr)
+
+    layouts = {
+        "狭い余白": (lambda cv, c: (box(cv, c, 4, 4, 120, 50, "とても長い名前の箱です"), (300, 60))[1], "文字と枠の余白が狭い"),
+        "狭い間隔": (lambda cv, c: (box(cv, c, 4, 4, 120, 50, "箱A"), box(cv, c, 130, 4, 120, 50, "箱B"), (300, 60))[2],
+                 "箱の間隔が狭い"),
+        "まとまりの余白": (lambda cv, c: (box(cv, c, 4, 4, 300, 120, "まとまり", group=True), box(cv, c, 10, 60, 120, 50, "箱"),
+                                   (320, 130))[2], "まとまりの余白が狭い"),
+        "行間": (lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目", step=16), (220, 90))[1], "行間が文字の1.5倍ではありません"),
+    }
+    for label, (build, message) in layouts.items():
+        r = run(work / "_kit/tools/check_figure.py", small(work, label, build))
+        report(r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", r.stdout + r.stderr)
+    good = small(work, "正しい", lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目"), (220, 90))[1])
+    r = run(work / "_kit/tools/check_figure.py", good)
+    report(r.returncode == 0, "正しい小さな構成図は合格する", r.stdout + r.stderr)
+
+    table = work / "_kit/palette.json"
+    original = table.read_text(encoding="utf-8")
+    colors = json.loads(original)
+    colors["light"]["chart"]["series"][1] = "#0a4fb0"
+    table.write_text(json.dumps(colors), encoding="utf-8")
+    series = colors["light"]["chart"]["series"]
+    marks = "".join(f'<rect x="{1 + 3 * i}" y="1" width="2" height="2" fill="{color}"/>' for i, color in enumerate(series[:2]))
+    path = bad / "色覚-light.svg"
+    path.write_text((out / "ttl-light.svg").read_text(encoding="utf-8").replace("</svg>", marks + "</svg>"), encoding="utf-8")
+    r = run(work / "_kit/tools/check_figure.py", path)
+    report(r.returncode == 1 and "色覚で" in r.stdout, "系列の色が近いグラフが検査で落ちる（色覚）", r.stdout + r.stderr)
+    table.write_text(original, encoding="utf-8")
+    shutil.rmtree(bad)
+    shutil.rmtree(out)
+
+
+def check_pick(work):
+    print("\n3案から確定する")
+    unit = work / "lecture/01-x"
+    f1, f2 = unit / "_figures/F1", unit / "_figures/F2"
+    for folder, sample in ((f1, "data-flow"), (f2, "ttl")):
+        folder.mkdir(parents=True)
+        shutil.copy(FIGURES / f"{sample}.py", folder / f"{folder.name}.py")
+        shutil.copy(FIGURES / "common.py", folder / "common.py")
+        (folder / "brief.md").write_text("# 指示書\n", encoding="utf-8")
+    r = run(f1 / "F1.py", "--mode", "light", "--out", unit / "assets", cwd=work)
+    report(r.returncode == 0 and sorted(p.name for p in (unit / "assets").iterdir()) == ["F1-light.svg"],
+           "最初の1案は、ライト用だけを書き出す", r.stderr)
+    r = run(work / "_kit/tools/pick_figure.py", "lecture/01-x", "F2", cwd=work)
+    report(r.returncode == 0 and (unit / "assets/F2-dark.svg").exists(), "案を作らずに確定すると、ダーク用ができる", r.stdout + r.stderr)
+    r = run(work / "_kit/tools/pick_figure.py", "lecture/01-x", "F1", cwd=work)
+    report(r.returncode == 0 and (unit / "assets/F1-dark.svg").exists(), "F1 も確定できる", r.stdout + r.stderr)
+    git(work, "add", "-A")
+    git(work, *GIT_USER, "commit", "-qm", "figures")
+
+    for name, sample in (("a", "data-flow"), ("b", "operations"), ("c", "data-flow")):
+        folder = f1 / "candidates" / name
+        folder.mkdir(parents=True)
+        shutil.copy(FIGURES / f"{sample}.py", folder / "F1.py")
+        shutil.copy(FIGURES / "common.py", folder / "common.py")
+        r = run(folder / "F1.py", "--mode", "light", "--out", folder, cwd=work)
+        report(r.returncode == 0 and (folder / "F1-light.svg").exists() and not (folder / "F1-dark.svg").exists(),
+               f"案 {name} はライト用だけを案のフォルダに書き出す", r.stderr)
+    status = git(work, "status", "--porcelain")
+    report(status == "", "3案があっても、Git には何も出ない（candidates/ は管理外）", status)
+
+    before = {k: v for k, v in digest(unit).items() if "F2" in k}
+    r = run(work / "_kit/tools/pick_figure.py", "lecture/01-x", "F1", "b", cwd=work)
+    report(r.returncode == 0, "案 b で確定できる", r.stdout + r.stderr)
+    report((f1 / "F1.py").read_text(encoding="utf-8") == (FIGURES / "operations.py").read_text(encoding="utf-8"),
+           "選んだ案の原稿が _figures/F1/ に入る")
+    report(not (f1 / "candidates").exists(), "ほかの案（candidates/）が消える")
+    report((unit / "assets/F1-dark.svg").exists() and not (f1 / "F1-light.svg").exists(), "ダーク用ができ、案の出力は写さない")
+    after = {k: v for k, v in digest(unit).items() if "F2" in k}
+    report(before == after, "ほかの図（F2）のファイルは変わらない", set(before.items()) ^ set(after.items()))
+    changed = sorted(line[3:] for line in git(work, "status", "--porcelain").splitlines())
+    report(changed == ["lecture/01-x/_figures/F1/F1.py", "lecture/01-x/assets/F1-dark.svg", "lecture/01-x/assets/F1-light.svg"],
+           "Git に出るのは、確定した図の原稿と出力だけ", changed)
+
+    folder = f1 / "candidates/a"
+    folder.mkdir(parents=True)
+    (folder / "F1.py").write_text("import sys\nsys.exit(1)\n", encoding="utf-8")
+    r = run(work / "_kit/tools/pick_figure.py", "lecture/01-x", "F1", "a", cwd=work)
+    report(r.returncode == 1 and (f1 / "candidates").exists(), "書き出せない案では確定せず、案を消さない", r.stdout + r.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, help="検査の画像の出力先（省くと一時フォルダ）")
+    args = parser.parse_args()
+    check_definitions()
+    check_palette()
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        work = course(tmp)
+        shots = args.out.resolve() if args.out else tmp / "shots"
+        out = check_samples(work, shots)
+        check_broken(work, out)
+        check_pick(work)
+        os.chdir(ROOT)
     if report.failed:
         sys.exit("\n合格しなかった項目があります")
     print("\nすべて合格しました")
