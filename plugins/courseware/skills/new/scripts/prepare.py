@@ -116,10 +116,10 @@ def main():
     if not start.is_dir():
         sys.exit(f"フォルダがありません: {start}")
     courses, empty = find(start)
+    print("".join(f"空のリポジトリ: {p}\n" for p in empty), end="")
     if len(courses) != 1:
         print("教材: " + ("なし" if not courses else "複数ある。どれを使うかを決めて、フォルダを渡してください"))
         print("".join(f"- {p}\n" for p in courses), end="")
-        print("".join(f"空のリポジトリ: {p}\n" for p in empty), end="")
         return
     root = courses[0]
     print(f"教材: {value((root / '_plan/course.yml').read_text(encoding='utf-8'), 'title')}")

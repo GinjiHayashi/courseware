@@ -67,6 +67,11 @@ def main():
         code, log = prepare(work, files)
         report("Markdown 1件" in log and "取り込んでいないコミット 0、マージ前のコミット 0" in log, "2回目も同じ結果になる", log)
 
+        run(home, "git", "init", "-q", "blank")
+        code, log = prepare(home, files)
+        report(f"場所: {work}" in log and f"空のリポジトリ: {home / 'blank'}" in log, "教材があっても、空のリポジトリを示す", log)
+        shutil.rmtree(home / "blank")
+
         print("\n別のスレッドで続けるとき")
         unit(work, "draft")
         run(work, "git", "add", "lecture")
