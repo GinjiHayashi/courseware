@@ -9,7 +9,7 @@ title: ネットワーク基礎
 stage: sources
 ```
 
-項目は2つとも必須です。
+`title` と `stage` は必須です。`courseware:publish` がページを作ると、`preview`（確認用）と `share`（共有用）に、アーティファクトのURLが加わります。
 
 | `stage` | 段階 |
 | --- | --- |

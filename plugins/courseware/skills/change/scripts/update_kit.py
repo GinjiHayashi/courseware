@@ -4,7 +4,7 @@
 （_quarto.yml のページと前処理、.gitignore）を足し、ページの古い書き方
 （出典の「（出典1）」）を新しい書き方に直す。D2 で描いた図や、--mode を受け取らない
 図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。使わなくなった
-コンテナの定義（.devcontainer/）は消す。
+コンテナの定義（.devcontainer/）は消し、CLAUDE.md に共有のスキルを足す。
 Pythonの標準ライブラリだけで動く。
 
 使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
@@ -61,7 +61,7 @@ def settings(apply):
         ignored = ignored.replace("/_kit/theme/tokens-*.scss\n", "/_kit/theme/tokens-*.scss\n/plan.qmd\n", 1)
         if "/plan.qmd" not in ignored:
             ignored += "/plan.qmd\n"
-    for line, reason in (("/_kit/palette.json", "図の色の表"), ("**/_figures/*/candidates/", "図の案")):
+    for line, reason in (("/_kit/palette.json", "図の色の表"), ("/_export/", "共有用に書き出したもの"), ("**/_figures/*/candidates/", "図の案")):
         if line not in ignored.split():
             changes.append(f".gitignore に {line}（{reason}）を足す")
             ignored = ignored.rstrip("\n") + f"\n{line}\n"
@@ -104,13 +104,21 @@ def sources(apply):
 
 
 def leftovers(apply):
-    """VS Codeのコンテナで作っていたころの設定を直す。変えるものを返す。"""
+    """古い版で作った教材の、キットの外の設定を直す。変えるものを返す。"""
     changes = []
     container = ROOT / ".devcontainer"
     if container.exists():
         changes.append(".devcontainer/（使わなくなったコンテナの定義）を消す")
         if apply:
             shutil.rmtree(container)
+    guide = ROOT / "CLAUDE.md"
+    text = guide.read_text(encoding="utf-8") if guide.exists() else ""
+    row = "| キットを更新する | `courseware:change` |\n"
+    if row in text and "courseware:publish" not in text:
+        changes.append("CLAUDE.md の表に、共有のスキル（courseware:publish）を足す")
+        if apply:
+            new = row + "| ページを画面で見る、人に共有する（「共有して」） | `courseware:publish` |\n"
+            guide.write_text(text.replace(row, new, 1), encoding="utf-8")
     requirements = ROOT / "requirements.txt"
     if not requirements.exists():
         changes.append("requirements.txt（図のスクリプトで使うライブラリの一覧）を作る")

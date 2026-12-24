@@ -1,5 +1,6 @@
 # ビルド結果
 /_site/
+/_export/
 /.quarto/
 /_kit/theme/tokens-*.scss
 /_kit/palette.json
