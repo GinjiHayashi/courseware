@@ -99,8 +99,11 @@ class Checker:
         path = self.root / "_plan/course.yml"
         data = self.load(path) if path.is_file() else None
         if data is not None:
-            self.keys(path, data, ["title", "stage"])
+            self.keys(path, data, ["title", "stage"], ["preview", "share"])
             self.text(path, data, "title")
+            for key in ("preview", "share"):  # 確認用と共有用のアーティファクト
+                if key in data and not str(data[key]).startswith("https://claude.ai/"):
+                    self.add(path, f"{key} には、アーティファクトのURL（https://claude.ai/…）を書いてください")
             self.choice(path, data, "stage", COURSE_STAGES)
             if data.get("stage") in COURSE_STAGES:
                 return data["stage"]

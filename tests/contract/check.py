@@ -316,6 +316,7 @@ def main():
                 "\n".join(OUTLINE_TEXT.splitlines()[:4]) + "\n", encoding="utf-8")], "節がありません"),
             ("状態ファイルがないユニット", lambda w: (w / UNIT).unlink(), "_unit.yml: ファイルがありません"),
             ("空の状態ファイル", lambda w: (w / UNIT).write_text(""), "「項目: 値」の形で"),
+            ("共有用のURLがアーティファクトでない", lambda w: append(w / COURSE, "share: http://example.com/\n"), "share には、アーティファクトのURL"),
             ("全体の状態ファイルがない", lambda w: (w / COURSE).unlink(), "course.yml: ファイルがありません"),
             *((f"{made_in} のあとに {Path(name).name} がない", lambda w, n=name, s=after: [
                 (w / n).unlink(), replace(w / COURSE, "stage: initialized", f"stage: {s}")], f"{name}: ファイルがありません")

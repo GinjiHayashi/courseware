@@ -66,6 +66,8 @@ def old_course(work):
     replace(work / "_quarto.yml", "    - python _kit/tools/build_plan.py\n", "")
     replace(work / ".gitignore", "/plan.qmd\n", "")
     replace(work / ".gitignore", "/_kit/palette.json\n", "")
+    replace(work / "CLAUDE.md", "| ページを画面で見る、人に共有する（「共有して」） | `courseware:publish` |\n", "")
+    replace(work / ".gitignore", "/_export/\n", "")
     replace(work / ".gitignore", "# 図の案。図が確定したら消す\n**/_figures/*/candidates/\n\n", "")
     replace(work / "_quarto.yml", '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n', "")
     (work / "_kit/tools/build_plan.py").unlink()
@@ -127,6 +129,7 @@ def main():
         report("（出典" not in page, "古い書き方が残らない")
         report(not (work / ".devcontainer").exists(), "使わなくなったコンテナの定義を消す")
         report((work / "requirements.txt").exists(), "requirements.txt を作る")
+        report((work / "CLAUDE.md").read_text(encoding="utf-8").count("courseware:publish") == 1, "CLAUDE.md に共有のスキルがある")
 
         print("\n2回目")
         before = run(work, "git", "diff")[1]
