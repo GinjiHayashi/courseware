@@ -3,7 +3,6 @@ FROM mcr.microsoft.com/devcontainers/python:3.3.4-3.13-trixie
 
 ARG TARGETARCH
 ARG QUARTO_VERSION=1.11.9
-ARG D2_VERSION=0.12.0
 ARG MANIM_VERSION=0.22.1
 ARG PLAYWRIGHT_VERSION=1.66.0
 ARG PYYAML_VERSION=6.0.5
@@ -31,20 +30,8 @@ RUN case "$TARGETARCH" in \
  && dpkg -i /tmp/quarto.deb \
  && rm /tmp/quarto.deb
 
-# D2（コマンド版）
-RUN case "$TARGETARCH" in \
-      amd64) sum=8daa31858e841345798c8b1ab54ef815f07b3f4318f39e764784d23178124001 ;; \
-      arm64) sum=fe0223eaa34336154766bbf945507cab79abfc91c8ad0f9a94f08fd4ec8d1ef5 ;; \
-      *) echo "対応していないCPUです: $TARGETARCH" >&2; exit 1 ;; \
-    esac \
- && curl -fsSL -o /tmp/d2.tar.gz "https://github.com/d2lang/d2/releases/download/v${D2_VERSION}/d2-v${D2_VERSION}-linux-${TARGETARCH}.tar.gz" \
- && echo "$sum  /tmp/d2.tar.gz" | sha256sum -c - \
- && tar -xzf /tmp/d2.tar.gz -C /tmp \
- && install -m 755 "/tmp/d2-v${D2_VERSION}/bin/d2" /usr/local/bin/d2 \
- && rm -rf /tmp/d2.tar.gz "/tmp/d2-v${D2_VERSION}"
-
 # 書体（どちらも SIL Open Font License 1.1）
-# 配布元は太さを変えられる形式で、D2は最も細い太さを使ってしまう。標準と太字に分けて入れる
+# 配布元は太さを変えられる形式で、図に埋め込むと最も細い太さになることがある。標準と太字に分けて入れる
 RUN dir=/usr/local/share/fonts/courseware \
  && base="https://raw.githubusercontent.com/google/fonts/${FONTS_COMMIT}/ofl" \
  && mkdir -p "$dir" /tmp/fonts \
@@ -61,9 +48,9 @@ RUN dir=/usr/local/share/fonts/courseware \
  && rm -rf /tmp/fonts \
  && fc-cache -f
 
-# Manim、グラフを描く Matplotlib、画面の確認に使う Playwright（Chromium）、状態ファイルを読む PyYAML
+# Manim、図を作るときに使う Matplotlib と fontTools（書体の一部を図に埋め込む）、画面の確認に使う Playwright（Chromium）、状態ファイルを読む PyYAML
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN pip install --no-cache-dir "manim==${MANIM_VERSION}" "matplotlib==${MATPLOTLIB_VERSION}" "playwright==${PLAYWRIGHT_VERSION}" "pyyaml==${PYYAML_VERSION}" \
+RUN pip install --no-cache-dir "manim==${MANIM_VERSION}" "matplotlib==${MATPLOTLIB_VERSION}" "fonttools==${FONTTOOLS_VERSION}" "playwright==${PLAYWRIGHT_VERSION}" "pyyaml==${PYYAML_VERSION}" \
  && playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
 

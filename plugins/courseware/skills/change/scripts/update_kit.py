@@ -2,7 +2,8 @@
 
 ベースカラーは教材のものを残す。キットの版が前提にするひな形の設定
 （_quarto.yml のページと前処理、.gitignore）を足し、ページの古い書き方
-（出典の「（出典1）」）を新しい書き方に直す。コンテナの定義（Dockerfile と、
+（出典の「（出典1）」）を新しい書き方に直す。D2 で描いた図や、--mode を受け取らない
+図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。コンテナの定義（Dockerfile と、
 requirements.txt を入れる postCreateCommand）もプラグインのひな形に合わせる。
 Pythonの標準ライブラリだけで動く。
 
@@ -60,10 +61,25 @@ def settings(apply):
         ignored = ignored.replace("/_kit/theme/tokens-*.scss\n", "/_kit/theme/tokens-*.scss\n/plan.qmd\n", 1)
         if "/plan.qmd" not in ignored:
             ignored += "/plan.qmd\n"
+    for line, reason in (("/_kit/palette.json", "図の色の表"), ("**/_figures/*/candidates/", "図の案")):
+        if line not in ignored.split():
+            changes.append(f".gitignore に {line}（{reason}）を足す")
+            ignored = ignored.rstrip("\n") + f"\n{line}\n"
     if apply:
         quarto.write_text(text, encoding="utf-8")
         ignore.write_text(ignored, encoding="utf-8")
     return changes
+
+
+def old_figures():
+    """今のキットでは作り直せない図の原稿を返す。描き直しは図の修正で頼む。"""
+    notes = []
+    for path in sorted(ROOT.glob("lecture/*/_figures/*/*.d2")):
+        notes.append(f"{path.relative_to(ROOT)} は D2 の原稿です。D2 は使えなくなったので、図の修正で描き直してください")
+    for path in sorted(ROOT.glob("lecture/*/_figures/*/*.py")):
+        if path.stem == path.parent.name and "--mode" not in path.read_text(encoding="utf-8"):
+            notes.append(f"{path.relative_to(ROOT)} は --mode と --out を受け取りません。図の修正で描き直してください")
+    return notes
 
 
 def sources(apply):
@@ -117,7 +133,7 @@ def replace_kit():
     color = json.loads(tokens.read_text(encoding="utf-8"))["baseColor"]
     work = ROOT / "_kit.new"
     shutil.rmtree(work, ignore_errors=True)
-    shutil.copytree(KIT, work, ignore=shutil.ignore_patterns("__pycache__", "tokens-*.scss"))
+    shutil.copytree(KIT, work, ignore=shutil.ignore_patterns("__pycache__", "tokens-*.scss", "palette.json"))
     new_tokens = work / "tokens.json"
     current = json.loads(new_tokens.read_text(encoding="utf-8"))["baseColor"]
     text = new_tokens.read_text(encoding="utf-8")
@@ -139,13 +155,16 @@ def main():
         print("キットは最新です")
         return
     changes = settings(apply=not args.check) + sources(apply=not args.check) + container(apply=not args.check)
+    notes = old_figures()
     if args.check:
         print("入れ替えると変わるところ:\n- _kit/ をプラグインのキットにする（ベースカラーは残す）")
         print("".join(f"- {c}\n" for c in changes), end="")
+        print("".join(f"描き直しが要る図: {n}\n" for n in notes), end="")
         return
     replace_kit()
     print(f"キットを {new} に入れ替えました")
     print("".join(f"- {c}\n" for c in changes), end="")
+    print("".join(f"描き直しが要る図: {n}\n" for n in notes), end="")
     if any(".devcontainer" in c for c in changes):
         print("コンテナの定義が変わりました。コミットしたあと、Dev Containers: Rebuild Container を実行してください")
 

@@ -2,8 +2,12 @@
 /_site/
 /.quarto/
 /_kit/theme/tokens-*.scss
+/_kit/palette.json
 /plan.qmd
 __pycache__/
+
+# 図の案。図が確定したら消す
+**/_figures/*/candidates/
 
 # 資料（著作物なのでGitに入れない）
 /library/
