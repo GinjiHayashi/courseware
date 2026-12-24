@@ -222,12 +222,13 @@ def check_broken(work, out):
                  "箱の間隔が狭い"),
         "まとまりの余白": (lambda cv, c: (box(cv, c, 4, 4, 300, 120, "まとまり", group=True), box(cv, c, 10, 60, 120, 50, "箱"),
                                    (320, 130))[2], "まとまりの余白が狭い"),
+        "端の余白": (lambda cv, c: (box(cv, c, 20, 4, 200, 80, "1行目", "2行目"), (240, 104))[1], "図の端の余白が狭い"),
         "行間": (lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目", step=16), (220, 90))[1], "行間が文字の1.5倍ではありません"),
     }
     for label, (build, message) in layouts.items():
         r = run(work / "_kit/tools/check_figure.py", small(work, label, build))
         report(r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", r.stdout + r.stderr)
-    good = small(work, "正しい", lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目"), (220, 90))[1])
+    good = small(work, "正しい", lambda cv, c: (box(cv, c, 20, 20, 200, 80, "1行目", "2行目"), (240, 120))[1])
     r = run(work / "_kit/tools/check_figure.py", good)
     report(r.returncode == 0, "正しい小さな構成図は合格する", r.stdout + r.stderr)
 

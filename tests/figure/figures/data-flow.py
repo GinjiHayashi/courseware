@@ -45,7 +45,7 @@ sw = max(service_width(n, d) for n, d, _ in sources)
 gap = 16
 group_w = 3 * sw + 2 * gap + 40
 gx = (W - group_w) / 2
-gy = 4
+gy = 20
 group_h = 44 + 24 + BOX_H + 20
 cv.add(f'<rect x="{gx}" y="{gy}" width="{group_w}" height="{group_h}" rx="12" fill="{c["group-bg"]}" stroke="{c["group-line"]}"/>')
 cv.text(gx + 20, gy + 32, "データソース", size=16, weight=700, fill=c["group-label"])
@@ -98,4 +98,4 @@ arrow(W / 2, bq_y + bq_h + 28, W / 2, lk_y - 2, c["line"])
 cv.text(gold_cx + 10, bq_y + bq_h + 18, "参照", size=13, fill=c["muted"])
 service(lk_x, lk_y, "Looker", "ダッシュボード", "looker", lk_w)
 
-cv.save(a.path, W, round(lk_y + BOX_H + 4))
+cv.save(a.path, W, round(lk_y + BOX_H + 20))

@@ -33,7 +33,7 @@ def line(points, color, dashed=False):
     cv.add(f'<path d="{head}" fill="{color}"/>')
 
 
-top, mid, low = 4, 160, 316
+top, mid, low = 20, 176, 332
 gha_w = service(20, top, "GitHub Actions", "dbtのテストと配置", "github-actions")
 cmp_w = service(420, top, "Cloud Composer", "処理を順に実行", "cloud-composer")
 dbt_w = service(20, mid, "dbt", "SQLで変換", "dbt")
@@ -53,4 +53,4 @@ cv.text(20 + dbt_w / 2 + 10, mid + BOX_H + 30, "SQLを実行", size=13, fill=c["
 line([(420 + gcs_w / 2, mid + BOX_H), (420 + gcs_w / 2, low + BOX_H / 2), (220 + bq_w + 2, low + BOX_H / 2)], flow)
 cv.text(420 + gcs_w / 2 + 10, mid + BOX_H + 30, "ロード", size=13, fill=c["muted"])
 
-cv.save(a.path, W, low + BOX_H + 4)
+cv.save(a.path, W, low + BOX_H + 20)

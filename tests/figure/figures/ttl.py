@@ -29,7 +29,7 @@ ax.annotate("0で捨てられる", xy=(3, 0.35), xytext=(3, 1.6), ha="center", c
             arrowprops={"arrowstyle": "->", "color": c["accent"]})
 ax.set_ylabel("TTLの値")
 ax.set_yticks([0, 1, 2, 3])
-fig.tight_layout()
+fig.tight_layout(pad=2)
 
 buffer = io.StringIO()
 fig.savefig(buffer, format="svg", metadata={"Date": None})
