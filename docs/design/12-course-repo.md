@@ -31,7 +31,7 @@ course-network-basics/     # 1テーマにつき1リポジトリ
 │  ├─ palette.json        # 図の色の表（tokens.json から作る）
 │  ├─ manim/  icons/       # 動画の共通スタイル、アイコンと出典
 │  └─ tools/               # 道具の準備、ビルド、検査のスクリプト
-├─ _plan/                  # 教材全体の状態（course.yml）、方針（brief.md）、素材の棚卸し、知識マップ、ユニット一覧
+├─ _plan/                  # 教材全体の状態（course.yml）、方針（brief.md）、素材の棚卸し、知識マップ、ユニット一覧、素材のライセンス（licenses.md）
 ├─ plan.qmd                # 計画の一覧。ビルドのたびに _plan/ から作る（Gitの管理外）
 └─ library/                # 資料（Gitの管理外。プロジェクトのファイル置き場につなぐ）
    ├─ raw/                 # 元の資料を置く場所

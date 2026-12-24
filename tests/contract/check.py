@@ -335,6 +335,10 @@ def main():
             ("棚卸しの段階で方針が未定", lambda w: [
                 replace(w / COURSE, "stage: initialized", "stage: materials"),
                 replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")], "「読者」が未定です"),
+            ("ライセンスの表の値が違う", lambda w: append(
+                w / "_plan/licenses.md", "| 写真 | 画像 | CC0-1.0 | たぶん可 | https://example.com | 03-dns |\n"), "商用利用 の「たぶん可」"),
+            ("ライセンスを書いていない画像", lambda w: [
+                (w / "lecture/03-dns/assets").mkdir(exist_ok=True), (w / "lecture/03-dns/assets/photo.png").write_bytes(b"x")], "photo.png: 外から持ってきた画像なら"),
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),
@@ -358,6 +362,9 @@ def main():
                              check_contract.UNITS, check_contract.LIBRARIES):
         guide = (guides / Path(name).name).read_text(encoding="utf-8")
         report(check_contract.read_table(guide, columns) is not None, f"{Path(name).name} の列", "、".join(columns))
+    guide = (PLUGIN / "skills/licensing/SKILL.md").read_text(encoding="utf-8")
+    report(check_contract.read_table(guide, check_contract.LICENSES[2]) is not None, "licenses.md の列")
+    report(all(f"| {v} |" in guide for v in check_contract.LICENSE_KINDS + check_contract.COMMERCIAL_USES), "licenses.md の値")
     guide = (guides / "outline.md").read_text(encoding="utf-8")
     report(check_contract.read_table(guide, check_contract.OUTLINE) is not None, "outline.md の列")
     example = re.search(r"```yaml\n(id: .*?)```", text, re.S)[1]

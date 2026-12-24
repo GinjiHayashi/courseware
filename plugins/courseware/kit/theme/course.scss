@@ -113,6 +113,7 @@ main .eq-vars dd, main .eq-vars dd p { margin: 0; }
 /* 用語のリンクと、用語集から戻るリンク */
 main a.term { text-decoration: underline 2px $kit-color-accent-line; text-underline-offset: .25em; }
 main .term-back { display: block; width: fit-content; margin-left: auto; color: $kit-color-text; font-size: .8rem; text-decoration: none; }
+main .term-pages p { margin-bottom: .3rem; color: $kit-color-subtle; font-size: .8rem; }
 main .term-back:hover { color: $kit-color-accent; text-decoration: underline; }
 
 /* 表紙の章の一覧。ページの説明は表紙だけに出す */

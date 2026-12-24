@@ -224,6 +224,9 @@ class Checker:
                          f"（![](assets/{name}-{mode}.svg){{.{mode}-content}}）")
             elif not re.search(rf"(^|/){name}-{mode}\.(svg|png)$", found[0]):
                 self.add(self.must, path, line, f"図 {name} の{mode}用の画像は assets/{name}-{mode}.svg にしてください（今は {found[0]}）")
+        pair = [path.parent / src for src, _ in frame["images"] if src]
+        if len(pair) == 2 and pair[0] != pair[1] and all(p.is_file() for p in pair) and pair[0].read_bytes() == pair[1].read_bytes():
+            self.add(self.must, path, line, f"図 {name} のライト用とダーク用が同じ画像です。pick_figure.py で作り直してください")
         if not frame["text"]:
             self.add(self.must, path, line, f"図 {name} に説明がありません。画像の下の段落に、図で伝えたいことを1文で書いてください")
 

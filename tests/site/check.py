@@ -101,6 +101,18 @@ def check_cover(page, url, label):
     report(bool(cover) and cover == sidebar, label, " / ".join(cover))
 
 
+def check_term_pages(page, url):
+    """用語集の各用語に、その用語にリンクしているページが、並び順に出るか。"""
+    page.goto(url + "/glossary.html", wait_until="networkidle")
+    shown = page.eval_on_selector_all(
+        "main section.level2", "es => es.map(e => [e.id, [...e.querySelectorAll('.term-pages a')].map(a => a.href.match(/lecture\\/([^/]+)/)[1])])")
+    wanted = []
+    for term, _ in shown:
+        pages = [p.parent.name for p in sorted((PAGES / "lecture").glob("*/index.qmd")) if f"glossary.qmd#{term})" in p.read_text(encoding="utf-8")]
+        wanted.append([term, pages])
+    report(any(pages for _, pages in wanted) and shown == wanted, "用語ごとに、登場するページが出る", str(shown))
+
+
 def check_glossary(page, url):
     def backs():
         return page.locator(".term-back").count()
@@ -212,6 +224,7 @@ def check_course(browser, color, out):
     page.on("request", lambda r: None if r.url.startswith((url, "data:", "file:", "about:")) else external.add(r.url))
 
     check_cover(page, url, "表紙の一覧がサイドバーと一致する")
+    check_term_pages(page, url)
     check_glossary(page, url)
     check_math(page, url)
     tokens = json.loads((work / "_kit/tokens.json").read_text(encoding="utf-8"))

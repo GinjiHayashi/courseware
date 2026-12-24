@@ -18,7 +18,7 @@
 
 ## 書式
 
-「出どころ」は `library/sources/` からのパスと、見出しやページです。
+「出どころ」は `library/sources/` からのパスと、見出しやページです（例：`debian-reference/extracted/01_セキュリティ機能.md「4.7.5」`）。
 
 ```markdown
 # 素材の棚卸し
