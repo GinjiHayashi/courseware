@@ -30,7 +30,7 @@ course-network-basics/     # 1テーマにつき1リポジトリ
 │  ├─ VERSION
 │  ├─ tokens.json          # デザインの正本
 │  ├─ theme/               # 生成物：SCSS、CSS、書体、共通スクリプト
-│  ├─ d2/  manim/  icons/  # 図と動画の共通スタイル、アイコンと出典
+│  ├─ svg/  manim/  icons/ # 図と動画の共通スタイル、アイコンと出典
 │  └─ tools/               # ビルドと検査のスクリプト
 ├─ _plan/                  # 教材全体の状態（course.yml）、素材の棚卸し、知識マップ、ユニット一覧
 ├─ plan.qmd                # 計画の一覧。ビルドのたびに _plan/ から作る（Gitの管理外）
@@ -103,7 +103,7 @@ website:
 
 | 入れるもの | 方法 | 目的 |
 | --- | --- | --- |
-| Quarto・D2・Manim・Matplotlib・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
+| Quarto・Manim・Matplotlib・日本語フォント・Python | Dockerfileで版を固定する | 誰が作っても同じ出力にする |
 | 図のスクリプトで使うライブラリ | `requirements.txt` で版を固定し、`postCreateCommand` で入れる | 教材ごとに要るものだけを入れる。Dockerfileのビルドからは教材のファイルが見えないため |
 | PyYAML | Dockerfileで版を固定する | 状態ファイルの検査 |
 | Playwright（Chromium） | Dockerfileで版を固定する | ページの見た目の照合と、横幅のはみ出しの検査 |
@@ -119,7 +119,7 @@ website:
 
 Featureの正確な版は `devcontainer-lock.json` に記録し、ひな形に含めて配ります。Dev Containersが自動で作るファイルなので、Featureの指定を変えたときは作り直します。
 
-D2はコマンド版をDockerfileで入れ、キットの `build_d2.py` から呼びます。D2.jsは使いません（段階2-1で決定）。日本語フォントは、ManimとD2が使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
+D2は入れません（段階2-5で、構成図をSVGで直接描くと決めた）。日本語フォントは、Manim、Matplotlib、構成図のビルドが使うOS側の書体（Noto Sans JPとRoboto Mono）で、ページに同梱する書体とは別に入れます。
 
 プラグインの開発も、同じ定義のコンテナで行います。教材と同じ環境で試すことで、手元とコンテナの違いによる不具合を防ぐためです。Dockerfileはひな形のものを直接参照し、開発用の追加は、手元のプラグインのフォルダを読み込む設定（環境変数 `CLAUDE_CODE_PLUGIN_DIRS`）だけにします。
 
