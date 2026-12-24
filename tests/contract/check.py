@@ -89,6 +89,16 @@ PLAN = {
 | 02-ip | IPアドレス | 基礎 | 番号を読める | C1 | — | 中 |
 | 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C2、C3 | M1 | 高 |
 """,
+    "_plan/brief.md": """\
+# 方針
+
+| 項目 | 内容 |
+| --- | --- |
+| 読者 | 新人の開発者 |
+| 目的 | 名前解決を説明できる |
+| 扱う範囲 | 問い合わせの流れ |
+| 前提とする知識 | — |
+""",
     "_plan/proposals.md": """\
 | 日付 | 場所 | 提案 | 状態 |
 | --- | --- | --- | --- |
@@ -131,6 +141,7 @@ BROKEN = [
     ("構成：節の重複", OUTLINE, "| キャッシュの働き |", "| 問い合わせの流れ |", "節「問い合わせの流れ」が重複"),
     ("構成：空の欄", OUTLINE, "| 速い理由がわかる |", "| |", "2行目の狙いが空です"),
     ("構成：列の名前", OUTLINE, "| 図の候補 |", "| 図 |", "表がありません"),
+    ("方針：行がない", "_plan/brief.md", "| 目的 |", "| ねらい |", "「目的」の行がありません"),
     ("提案：決まりにない状態", "_plan/proposals.md", "| 未対応 |", "| 保留 |", "の提案の状態 の「保留」は"),
     ("棚卸し：決まりにない扱い", MATERIALS, "| 任意 |", "| 保留 |", "M2 の扱い の「保留」は"),
     ("棚卸し：IDの重複", MATERIALS, "| M2 |", "| M1 |", "ID「M1」が重複"),
@@ -279,6 +290,9 @@ def main():
             ("ひな形だけの教材", lambda w: [remove_plan(w), *(shutil.rmtree(w / x) for x in ("lecture", "handson"))]),
             ("計画の資料がまだない教材", remove_plan),
             ("ユニットのひな形", add_unit_template),
+            ("棚卸しの前の、未定の方針", lambda w: replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")),
+            ("方針がない、前の版で作った教材", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), (w / "_plan/brief.md").unlink()]),
             ("本文の前の段階では、見出しと演習がなくてよい", lambda w: [
                 replace(w / UNIT, "stage: review", "stage: outline"), (w / PAGE).unlink(), shutil.rmtree(w / "handson")]),
             ("ハンズオンの段階では、演習のフォルダがなくてよい", lambda w: [
@@ -317,6 +331,9 @@ def main():
             ("ライブラリの整理のあとに requirements.txt がない", lambda w: [
                 replace(w / COURSE, "stage: initialized", "stage: done"), (w / "requirements.txt").unlink()],
              "requirements.txt: ファイルがありません"),
+            ("棚卸しの段階で方針が未定", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: materials"),
+                replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")], "「読者」が未定です"),
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),

@@ -27,6 +27,9 @@ CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
 UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
 OUTLINE = ["節", "狙い", "素材", "図の候補"]
 PROPOSALS = ("_plan/proposals.md", "initialized", ["日付", "場所", "提案", "状態"])
+# 方針。ない教材（0.12.0 までに作ったもの）は、そのまま認める
+BRIEF = ("_plan/brief.md", "initialized", ["項目", "内容"])
+BRIEF_ITEMS = ["読者", "目的", "扱う範囲", "前提とする知識"]
 PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
 # setup_env.py が入れるので、requirements.txt に書かないライブラリ
 PREINSTALLED = {"matplotlib"}
@@ -133,6 +136,7 @@ class Checker:
 
     def plan(self, stage):
         """棚卸し、知識マップ、ユニット一覧のつながりを調べる。"""
+        self.brief(stage)
         materials = self.table(MATERIALS, stage, MATERIAL_ID)
         concepts = self.table(CONCEPTS, stage, CONCEPT_ID)
         chapters = self.table(CHAPTERS, stage)
@@ -156,6 +160,18 @@ class Checker:
                 self.add(path, f"前提が輪になっています：{' → '.join(loop)}")
         if units is not None:
             self.units(units, materials, concepts, chapters)
+
+    def brief(self, stage):
+        """方針の4つの項目があり、棚卸しに進む前に決まっているかを調べる。"""
+        path = self.root / BRIEF[0]
+        if not path.is_file():
+            return
+        rows = {row["項目"]: row["内容"] for row in self.table(BRIEF, stage) or []}
+        for item in BRIEF_ITEMS:
+            if item not in rows:
+                self.add(path, f"「{item}」の行がありません")
+            elif rows[item] == "未定" and COURSE_STAGES.index(stage) >= COURSE_STAGES.index("materials"):
+                self.add(path, f"「{item}」が未定です。棚卸しの前に決めてください")
 
     def requirements(self, libraries):
         """ライブラリの一覧にあるものが、版を固定して requirements.txt にあるかを調べる。"""

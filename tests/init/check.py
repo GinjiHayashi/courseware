@@ -15,7 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins/courseware"
 SCRIPT = PLUGIN / "skills/new/scripts/init_course.py"
-GOOD = {"title": "ネットワーク基礎", "color": "#0047ab"}
+GOOD = {"title": "ネットワーク基礎", "reader": "新人の開発者", "color": "#0047ab"}
 failures = []
 
 
@@ -58,6 +58,8 @@ def check_course(parent, title, color):
     cover = yaml.safe_load((work / "index.qmd").read_text(encoding="utf-8").split("---")[1])
     names = [quarto["website"]["title"], course["title"], cover["title"]]
     report(names == [title] * 3, "教材名が3か所に入る")
+    brief = (work / "_plan/brief.md").read_text(encoding="utf-8")
+    report("| 読者 | 新人の開発者 |" in brief and brief.count("| 未定 |") == 3, "方針が入り、尋ねていない項目は未定になる")
     report(course["stage"] == "initialized", "状態が initialized")
     report(json.loads((work / "_kit/tokens.json").read_text(encoding="utf-8"))["baseColor"] == color, "ベースカラー")
     report((work / "_kit/VERSION").read_text().strip() == version, "キットの版", version)
@@ -82,6 +84,7 @@ def check_rejects(tmp):
         ("空の教材名", {"title": " "}, "教材名を"),
         ("改行のある教材名", {"title": "a\nb"}, "教材名を"),
         ("決まりにない色", {"color": "#ff0000"}, "ベースカラーは"),
+        ("区切りの記号がある方針", {"goal": "a|b"}, "目的は、| を使わずに"),
         ("ないフォルダ", {"repo": str(tmp / "none")}, "Gitリポジトリのルートではありません"),
     ]
     for i, (label, values, message) in enumerate(cases):
