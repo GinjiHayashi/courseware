@@ -11,7 +11,7 @@ from pathlib import Path
 try:
     import yaml
 except ModuleNotFoundError:
-    sys.exit("PyYAML がありません。教材のコンテナの中で実行してください")
+    sys.exit("PyYAML がありません。python _kit/tools/setup_env.py を実行してください")
 
 REQUIRED = ["_quarto.yml", "index.qmd", "glossary.qmd", "CLAUDE.md", "_kit/tokens.json", "_plan/course.yml"]
 COURSE_STAGES = ["initialized", "sources", "ingest", "materials", "knowledge-map", "units", "libraries", "done"]
@@ -27,9 +27,12 @@ CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
 UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
 OUTLINE = ["節", "狙い", "素材", "図の候補"]
 PROPOSALS = ("_plan/proposals.md", "initialized", ["日付", "場所", "提案", "状態"])
+# 方針。ない教材（0.12.0 までに作ったもの）は、そのまま認める
+BRIEF = ("_plan/brief.md", "initialized", ["項目", "内容"])
+BRIEF_ITEMS = ["読者", "目的", "扱う範囲", "前提とする知識"]
 PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
-# コンテナにすでに入っていて、requirements.txt に書かないライブラリ
-IN_CONTAINER = {"matplotlib"}
+# setup_env.py が入れるので、requirements.txt に書かないライブラリ
+PREINSTALLED = {"matplotlib"}
 LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
@@ -133,6 +136,7 @@ class Checker:
 
     def plan(self, stage):
         """棚卸し、知識マップ、ユニット一覧のつながりを調べる。"""
+        self.brief(stage)
         materials = self.table(MATERIALS, stage, MATERIAL_ID)
         concepts = self.table(CONCEPTS, stage, CONCEPT_ID)
         chapters = self.table(CHAPTERS, stage)
@@ -157,6 +161,18 @@ class Checker:
         if units is not None:
             self.units(units, materials, concepts, chapters)
 
+    def brief(self, stage):
+        """方針の4つの項目があり、棚卸しに進む前に決まっているかを調べる。"""
+        path = self.root / BRIEF[0]
+        if not path.is_file():
+            return
+        rows = {row["項目"]: row["内容"] for row in self.table(BRIEF, stage) or []}
+        for item in BRIEF_ITEMS:
+            if item not in rows:
+                self.add(path, f"「{item}」の行がありません")
+            elif rows[item] == "未定" and COURSE_STAGES.index(stage) >= COURSE_STAGES.index("materials"):
+                self.add(path, f"「{item}」が未定です。棚卸しの前に決めてください")
+
     def requirements(self, libraries):
         """ライブラリの一覧にあるものが、版を固定して requirements.txt にあるかを調べる。"""
         path = self.root / "requirements.txt"
@@ -175,7 +191,7 @@ class Checker:
             pinned[normalize(match[1])] = line
         for row in libraries:
             name = normalize(row["ライブラリ"])
-            if name in IN_CONTAINER:
+            if name in PREINSTALLED:
                 continue
             if name not in pinned:
                 self.add(path, f"ライブラリの一覧にある「{row['ライブラリ']}」がありません。版を固定して書いてください")
