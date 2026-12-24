@@ -109,7 +109,7 @@ def check_definitions():
 
     print("\n指示書のひな形")
     brief = (PLUGIN / "templates/figure/brief.md").read_text(encoding="utf-8")
-    for heading in ("伝えたいこと", "必ず含める情報", "図にする理由", "本文で説明すること"):
+    for heading in ("伝えたいこと", "図を見たあとに説明できてほしいこと", "必ず含める情報", "図にする理由", "本文で説明すること"):
         report(f"## {heading}" in brief, f"見出し「{heading}」がある")
     for row in ("ユニット", "置く節", "種類の目安", "使うデータ"):
         report(f"| {row} |" in brief, f"項目「{row}」がある")
@@ -218,12 +218,9 @@ def check_broken(work, out):
 
     layouts = {
         "狭い余白": (lambda cv, c: (box(cv, c, 4, 4, 120, 50, "とても長い名前の箱です"), (300, 60))[1], "文字と枠の余白が狭い"),
-        "狭い間隔": (lambda cv, c: (box(cv, c, 4, 4, 120, 50, "箱A"), box(cv, c, 130, 4, 120, 50, "箱B"), (300, 60))[2],
-                 "箱の間隔が狭い"),
-        "まとまりの余白": (lambda cv, c: (box(cv, c, 4, 4, 300, 120, "まとまり", group=True), box(cv, c, 10, 60, 120, 50, "箱"),
-                                   (320, 130))[2], "まとまりの余白が狭い"),
+        "文字の重なり": (lambda cv, c: (box(cv, c, 20, 20, 200, 80, "1行目", "2行目", step=6), (240, 120))[1], "文字が重なっています"),
         "端の余白": (lambda cv, c: (box(cv, c, 20, 4, 200, 80, "1行目", "2行目"), (240, 104))[1], "図の端の余白が狭い"),
-        "行間": (lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目", step=16), (220, 90))[1], "行間が文字の1.5倍ではありません"),
+        "行間": (lambda cv, c: (box(cv, c, 4, 4, 200, 80, "1行目", "2行目", step=16), (220, 90))[1], "行間が狭い"),
     }
     for label, (build, message) in layouts.items():
         r = run(work / "_kit/tools/check_figure.py", small(work, label, build))
@@ -231,6 +228,10 @@ def check_broken(work, out):
     good = small(work, "正しい", lambda cv, c: (box(cv, c, 20, 20, 200, 80, "1行目", "2行目"), (240, 120))[1])
     r = run(work / "_kit/tools/check_figure.py", good)
     report(r.returncode == 0, "正しい小さな構成図は合格する", r.stdout + r.stderr)
+    free = small(work, "自由な形", lambda cv, c: (box(cv, c, 20, 20, 300, 120, "外", group=True), box(cv, c, 26, 60, 120, 50, "箱A"),
+                                              box(cv, c, 146, 60, 120, 50, "箱B"), (340, 160))[3])
+    r = run(work / "_kit/tools/check_figure.py", free)
+    report(r.returncode == 0, "箱が接していても、並べ方は指摘しない", r.stdout + r.stderr)
 
     table = work / "_kit/palette.json"
     original = table.read_text(encoding="utf-8")
@@ -272,6 +273,8 @@ def check_pick(work):
         folder.mkdir(parents=True)
         shutil.copy(FIGURES / f"{sample}.py", folder / "F1.py")
         shutil.copy(FIGURES / "common.py", folder / "common.py")
+        (folder / "icons").mkdir()
+        (folder / "icons" / f"{name}.svg").write_text("<svg/>\n", encoding="utf-8")
         r = run(folder / "F1.py", "--mode", "light", "--out", folder, cwd=work)
         report(r.returncode == 0 and (folder / "F1-light.svg").exists() and not (folder / "F1-dark.svg").exists(),
                f"案 {name} はライト用だけを案のフォルダに書き出す", r.stderr)
@@ -283,12 +286,13 @@ def check_pick(work):
     report(r.returncode == 0, "案 b で確定できる", r.stdout + r.stderr)
     report((f1 / "F1.py").read_text(encoding="utf-8") == (FIGURES / "operations.py").read_text(encoding="utf-8"),
            "選んだ案の原稿が _figures/F1/ に入る")
+    report([p.name for p in (f1 / "icons").iterdir()] == ["b.svg"], "選んだ案のアイコンだけが入る")
     report(not (f1 / "candidates").exists(), "ほかの案（candidates/）が消える")
     report((unit / "assets/F1-dark.svg").exists() and not (f1 / "F1-light.svg").exists(), "ダーク用ができ、案の出力は写さない")
     after = {k: v for k, v in digest(unit).items() if "F2" in k}
     report(before == after, "ほかの図（F2）のファイルは変わらない", set(before.items()) ^ set(after.items()))
     changed = sorted(line[3:] for line in git(work, "status", "--porcelain").splitlines())
-    report(changed == ["lecture/01-x/_figures/F1/F1.py", "lecture/01-x/assets/F1-dark.svg", "lecture/01-x/assets/F1-light.svg"],
+    report(changed == ["lecture/01-x/_figures/F1/F1.py", "lecture/01-x/_figures/F1/icons/", "lecture/01-x/assets/F1-dark.svg", "lecture/01-x/assets/F1-light.svg"],
            "Git に出るのは、確定した図の原稿と出力だけ", changed)
 
     folder = f1 / "candidates/a"

@@ -1,6 +1,19 @@
 # アイコンの出典
 
-構成図で使う製品アイコンです。図の原稿では `icon: icons/bigquery.svg` のように名前で指定します。色は各製品の公式の色のまま使い、ベースカラーに合わせて塗り替えません。
+図で使うアイコンの出典です。
+
+## 素材集
+
+`setup_env.py` が `/usr/local/share/courseware/icons/` に入れます。図の原稿は、使うものだけを `_figures/<図ID>/icons/` に写して使います。
+
+| 素材集 | 場所 | 出典 | ライセンス | 著作権の表示 |
+| --- | --- | --- | --- | --- |
+| Tabler Icons 3.62.0 | `tabler/` | https://github.com/tabler/tabler-icons | MIT | Copyright (c) 2020-2026 Paweł Kuna。全文は `LICENSE-tabler.txt` |
+| Simple Icons 16.41.0 | `logos/` | https://github.com/simple-icons/simple-icons | CC0-1.0 | 不要（商標は各社に帰属） |
+
+## 色つきの製品アイコン
+
+このフォルダにあるアイコンです。色は各製品の公式の色のまま使い、ベースカラーに合わせて塗り替えません。
 
 | ファイル | 製品 | 出典 | ライセンス |
 | --- | --- | --- | --- |

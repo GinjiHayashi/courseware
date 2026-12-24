@@ -66,6 +66,11 @@ def main():
             if path.is_file() and not path.name.endswith(OUTPUTS):
                 shutil.copy2(path, folder / path.name)
                 print(f"写した: {path} → {folder / path.name}")
+        # アイコンは、選ばれた案が使うものだけにする
+        shutil.rmtree(folder / "icons", ignore_errors=True)
+        if (chosen / "icons").is_dir():
+            shutil.copytree(chosen / "icons", folder / "icons")
+            print(f"写した: {chosen / 'icons'} → {folder / 'icons'}")
     if candidates.exists():
         shutil.rmtree(candidates)
         print(f"消した: {candidates}")

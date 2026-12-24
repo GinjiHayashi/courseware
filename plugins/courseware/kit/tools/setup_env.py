@@ -3,6 +3,7 @@
 入れるもの
 - Quarto
 - 図に埋め込む書体（Noto Sans JP と Roboto Mono の標準と太字）
+- 図に使うアイコンの素材集（一般のアイコンと製品のロゴ）
 - Python のライブラリ（検査と作図に使うもの、教材の requirements.txt に書いたもの）
 - 画面の検査に使う Playwright。ブラウザーが用意されている環境では、それに合う版を入れる
 
@@ -16,6 +17,7 @@ Pythonの標準ライブラリだけで動く。版を変えるときは、下�
 import argparse
 import hashlib
 import importlib.metadata
+import io
 import json
 import os
 import platform
@@ -47,6 +49,13 @@ FONTS = {
 }
 WEIGHTS = {"Regular": 400, "Bold": 700}
 FONT_DIR = Path("/usr/local/share/fonts/courseware")  # 図の原稿が、この場所から読む
+
+# アイコンは npm の配布物から、SVGと利用条件だけを取り出す
+ICONS = {
+    "tabler": ("@tabler/icons", "3.62.0", "f29993e2339f7ab57936494bcd9b9c498e00d5a81936f17e51c42cde1c542016"),  # 一般のアイコン（MIT）
+    "logos": ("simple-icons", "16.41.0", "1c3449241d3069e6cdb778f64477ac7e4ebc5fff3e315a46b06d5386eceb42c1"),  # 製品のロゴ（CC0-1.0）
+}
+ICON_DIR = Path("/usr/local/share/courseware/icons")  # 作図役が、ここから使うものを写す
 
 
 def run(*command):
@@ -106,6 +115,24 @@ def install_font(name):
             made.replace(FONT_DIR / made.name)
 
 
+def missing_icons():
+    return [name for name, (_, version, _) in ICONS.items() if not (ICON_DIR / name / f"VERSION-{version}").is_file()]
+
+
+def install_icons(name):
+    package, version, checksum = ICONS[name]
+    data = download(f"https://registry.npmjs.org/{package}/-/{package.split('/')[-1]}-{version}.tgz", checksum)
+    ICON_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ICON_DIR) as temp:  # 途中で止まっても、壊れたフォルダを残さない
+        with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+            wanted = [m for m in tar.getmembers() if re.match(r"package/(icons/.+\.svg|LICENSE[^/]*)$", m.name)]
+            tar.extractall(temp, members=wanted, filter="data")
+        made = Path(temp) / "package"
+        (made / f"VERSION-{version}").touch()
+        shutil.rmtree(ICON_DIR / name, ignore_errors=True)
+        made.rename(ICON_DIR / name)
+
+
 def bundled_playwright():
     """用意されているブラウザーに合う Playwright の版。なければ None。"""
     folder = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
@@ -139,8 +166,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="足りないものを示すだけで、何も入れない")
     args = parser.parse_args()
 
-    packages, fonts, quarto = missing_packages(), missing_fonts(), not quarto_ready()
-    needed = ([f"Quarto {QUARTO}"] if quarto else []) + [f"書体 {name}" for name in fonts] + packages
+    packages, fonts, icons, quarto = missing_packages(), missing_fonts(), missing_icons(), not quarto_ready()
+    needed = ([f"Quarto {QUARTO}"] if quarto else []) + [f"書体 {name}" for name in fonts] + [f"アイコン {ICONS[name][0]}" for name in icons] + packages
     if not needed:
         print("道具はそろっています")
         return
@@ -151,6 +178,7 @@ def main():
     try:
         with ThreadPoolExecutor() as pool:
             jobs = [pool.submit(install_quarto)] if quarto else []
+            jobs += [pool.submit(install_icons, name) for name in icons]
             if packages:  # 書体の取り出しに fontTools を使うので、先に入れる
                 run(sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--root-user-action=ignore", *packages)
             jobs += [pool.submit(install_font, name) for name in fonts]
