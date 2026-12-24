@@ -4,6 +4,7 @@
 - どの図も
   - ルートの <svg> に data-kind（diagram か chart）と、px の width と height がある。幅は760px以下
   - はみ出し、本来の大きさより拡大していないか
+  - 図の端と、いちばん外側の箱や文字の余白（四辺とも20px）
   - 文字が <text> のままで、大きさが12〜18px
   - 書体がSVGに埋め込まれていて、使った文字がすべて入っている。外のファイルを読み込んでいない
   - 色が _kit/palette.json の中にある（diagram は構成図用、chart はグラフ用）
@@ -39,6 +40,7 @@ WIDTH = 760
 FONT_MIN, FONT_MAX = 12, 18
 PAD_X, PAD_Y = 16, 12
 GROUP_PAD = 20
+EDGE = 20
 GAP = 16
 LINE_HEIGHT, LINE_TOLERANCE = 1.5, 0.05
 MIN_DELTA = 20
@@ -58,17 +60,22 @@ MEASURE = r"""
   const frame = svg.getBoundingClientRect();
   const scale = view && view.width ? frame.width / view.width : 1;
   const out = {width: frame.width, room: document.querySelector('#w').clientWidth, scale,
-               texts: [], over: [], pads: [], groups: [], gaps: [], lines: []};
+               edge: null, texts: [], over: [], pads: [], groups: [], gaps: [], lines: []};
   const short = s => s.replace(/\s+/g, ' ').trim().slice(0, 24);
   const inside = (r, f, m = 0.5) => r.left >= f.left - m && r.right <= f.right + m && r.top >= f.top - m && r.bottom <= f.bottom + m;
 
-  // はみ出し：図の枠の外に出た文字や形
+  // はみ出し：図の枠の外に出た文字や形。端の余白：残りの文字や形と、図の枠の間（全体を覆う背景は除く）
+  const drawn = [];
   for (const el of svg.querySelectorAll('text, rect, path, line, polyline, polygon, circle, ellipse, image')) {
     if (el.closest('defs, clipPath, mask, marker, pattern')) continue;
     const r = el.getBoundingClientRect();
     if (!r.width && !r.height) continue;
     if (!inside(r, frame, 1)) out.over.push(el.tagName === 'text' ? `「${short(el.textContent)}」` : `<${el.tagName}>`);
+    if (!inside(frame, r, 1)) drawn.push(r);
   }
+  if (drawn.length) out.edge = {
+    left: Math.min(...drawn.map(r => r.left)) - frame.left, right: frame.right - Math.max(...drawn.map(r => r.right)),
+    top: Math.min(...drawn.map(r => r.top)) - frame.top, bottom: frame.bottom - Math.max(...drawn.map(r => r.bottom))};
 
   // 文字の大きさと書体
   const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('defs'));
@@ -265,6 +272,10 @@ def measured_problems(r, embedded):
         found.append(f"図が本来の大きさより拡大されています（{r['scale']:.2f}倍）。width と height を viewBox と同じにしてください")
     for name in r["over"][:5]:
         found.append(f"{name} が図の枠からはみ出しています。キャンバスを広げるか、配置を詰めてください")
+    edge = r["edge"]
+    if edge and not r["over"] and min(edge.values()) < EDGE - 0.05:
+        found.append(f"図の端の余白が狭い: 左 {edge['left']:.1f}px、右 {edge['right']:.1f}px、上 {edge['top']:.1f}px、"
+                     f"下 {edge['bottom']:.1f}px（四辺とも{EDGE}px以上）")
     families = {name for name, _ in embedded}
     missing = {}
     for t in r["texts"]:
@@ -300,6 +311,8 @@ def measured_problems(r, embedded):
 
 def summary(kind, r):
     parts = [{"diagram": "構成図", "chart": "グラフ"}.get(kind, "種類不明"), f"図の幅 {r['width']:.0f}px"]
+    if r["edge"]:
+        parts.append(f"図の端 {min(r['edge'].values()):.1f}px")
     sizes = [t["size"] for t in r["texts"]]
     if sizes:
         parts.append(f"文字 {min(sizes):.1f}〜{max(sizes):.1f}px")

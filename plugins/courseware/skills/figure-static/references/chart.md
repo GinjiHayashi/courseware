@@ -10,6 +10,7 @@
 | --- | --- |
 | 文字を残す | `svg.fonttype` を `none` にし、`font.family` を `Noto Sans JP` にする。保存したSVGに、使った文字だけの書体を `@font-face` で足す |
 | 大きさ | `figsize=(幅px / 72, 高さpx / 72)`、`dpi=72` にすると、1pt が 1px になる。保存したSVGの `width="…pt"` と `height="…pt"` を px の数に直し、`data-kind="chart"` を足す |
+| 図の端の余白 | 四辺とも20px以上。`fig.tight_layout(pad=2)` のように、目盛りの文字の外側にもあける |
 | 色 | `_kit/palette.json` の `chart` から取る。背景は `background`、文字と目盛りは `ink`、軸線は `axis` |
 | 伝えたい点や線 | `accent`。それ以外は `ink` や `axis`、`ordered` の灰色で描く |
 | 種類の違う系列 | 4つまで。`series` の順に使う |
