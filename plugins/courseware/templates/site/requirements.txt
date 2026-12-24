@@ -1,3 +1,3 @@
 # 図のスクリプトで使うライブラリ。版を == で固定する
-# 計画の「ライブラリの整理」で書き、書き換えたらコンテナを作り直す（Rebuild Container）
-# Matplotlib はコンテナに入っているので、ここには書かない
+# 計画の「ライブラリの整理」で書き、書き換えたら python _kit/tools/setup_env.py で入れる
+# Matplotlib はsetup_env.py が入れるので、ここには書かない

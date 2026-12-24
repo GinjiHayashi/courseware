@@ -4,7 +4,7 @@
 
 1. ユニット一覧を見て、計算やグラフが要りそうなユニットを挙げる。構成図や文章だけなら、ライブラリは要らない
 2. 用途ごとに1つに絞る。ライセンスは、配布元のページで確かめて書く。記憶で書かない
-3. グラフを描く Matplotlib はコンテナに入っている。一覧には書いてよいが、`requirements.txt` には書かない
+3. グラフを描く Matplotlib は `setup_env.py` が入れる。一覧には書いてよいが、`requirements.txt` には書かない
 
 表は必ず作ります。1つも要らないときは、見出しだけの表にして、その下に理由を書きます。
 
@@ -26,6 +26,6 @@
 scipy==1.17.0
 ```
 
-`requirements.txt` を書き換えたら、コミットしたあとで、コンテナを作り直してもらいます（Dev Containers: Rebuild Container）。コンテナを作るときに `pip install -r requirements.txt` が実行されます。作り直したら、`python -c "import scipy"` のように読み込めるかを確かめます。
+`requirements.txt` を書き換えたら、`python _kit/tools/setup_env.py` を実行して入れます。続けて、`python -c "import scipy"` のように読み込めるかを確かめます。
 
-制作の途中でライブラリが足りなくなったときは、作図役は提案だけをします。`/courseware:change` で一覧と `requirements.txt` を直してから入れます。
+制作の途中でライブラリが足りなくなったときは、作図役は提案だけをします。一覧と `requirements.txt` を直す承認を受けてから入れます。

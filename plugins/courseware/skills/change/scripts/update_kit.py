@@ -3,8 +3,8 @@
 ベースカラーは教材のものを残す。キットの版が前提にするひな形の設定
 （_quarto.yml のページと前処理、.gitignore）を足し、ページの古い書き方
 （出典の「（出典1）」）を新しい書き方に直す。D2 で描いた図や、--mode を受け取らない
-図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。コンテナの定義（Dockerfile と、
-requirements.txt を入れる postCreateCommand）もプラグインのひな形に合わせる。
+図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。使わなくなった
+コンテナの定義（.devcontainer/）は消す。
 Pythonの標準ライブラリだけで動く。
 
 使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
@@ -65,6 +65,9 @@ def settings(apply):
         if line not in ignored.split():
             changes.append(f".gitignore に {line}（{reason}）を足す")
             ignored = ignored.rstrip("\n") + f"\n{line}\n"
+    if "/library/" in ignored.split():
+        changes.append(".gitignore の /library/ を /library にする（ファイル置き場へのリンクも除く）")
+        ignored = re.sub(r"^/library/$", "/library", ignored, flags=re.M)
     if apply:
         quarto.write_text(text, encoding="utf-8")
         ignore.write_text(ignored, encoding="utf-8")
@@ -100,31 +103,19 @@ def sources(apply):
     return changed
 
 
-def container(apply):
-    """コンテナの定義をひな形に合わせる。変えるものを返す。"""
+def leftovers(apply):
+    """VS Codeのコンテナで作っていたころの設定を直す。変えるものを返す。"""
     changes = []
-    templates = PLUGIN / "templates"
-    dockerfile = ROOT / ".devcontainer/Dockerfile"
-    new = (templates / "devcontainer/Dockerfile").read_text(encoding="utf-8")
-    if dockerfile.exists() and dockerfile.read_text(encoding="utf-8") != new:
-        changes.append(".devcontainer/Dockerfile をプラグインのひな形にする（コンテナの作り直しが要る）")
+    container = ROOT / ".devcontainer"
+    if container.exists():
+        changes.append(".devcontainer/（使わなくなったコンテナの定義）を消す")
         if apply:
-            dockerfile.write_text(new, encoding="utf-8")
-    config = ROOT / ".devcontainer/devcontainer.json"
-    text = config.read_text(encoding="utf-8") if config.exists() else ""
-    install = " && pip install --user --no-cache-dir -r requirements.txt"
-    command = re.search(r'("postCreateCommand":\s*")([^"]*)(")', text)
-    if command and "requirements.txt" not in command[2]:
-        changes.append(".devcontainer/devcontainer.json の postCreateCommand で requirements.txt を入れる")
-        if apply:
-            config.write_text(text[:command.end(2)] + install + text[command.end(2):], encoding="utf-8")
-    elif not command and config.exists():
-        changes.append("postCreateCommand が見つかりません。pip install -r requirements.txt を手で足してください")
+            shutil.rmtree(container)
     requirements = ROOT / "requirements.txt"
     if not requirements.exists():
         changes.append("requirements.txt（図のスクリプトで使うライブラリの一覧）を作る")
         if apply:
-            shutil.copy(templates / "site/requirements.txt", requirements)
+            shutil.copy(PLUGIN / "templates/site/requirements.txt", requirements)
     return changes
 
 
@@ -154,7 +145,7 @@ def main():
     if old == new:
         print("キットは最新です")
         return
-    changes = settings(apply=not args.check) + sources(apply=not args.check) + container(apply=not args.check)
+    changes = settings(apply=not args.check) + sources(apply=not args.check) + leftovers(apply=not args.check)
     notes = old_figures()
     if args.check:
         print("入れ替えると変わるところ:\n- _kit/ をプラグインのキットにする（ベースカラーは残す）")
@@ -165,8 +156,6 @@ def main():
     print(f"キットを {new} に入れ替えました")
     print("".join(f"- {c}\n" for c in changes), end="")
     print("".join(f"描き直しが要る図: {n}\n" for n in notes), end="")
-    if any(".devcontainer" in c for c in changes):
-        print("コンテナの定義が変わりました。コミットしたあと、Dev Containers: Rebuild Container を実行してください")
 
 
 if __name__ == "__main__":

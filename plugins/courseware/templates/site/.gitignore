@@ -9,8 +9,8 @@ __pycache__/
 # 図の案。図が確定したら消す
 **/_figures/*/candidates/
 
-# 資料（著作物なのでGitに入れない）
-/library/
+# 資料（著作物なのでGitに入れない）。プロジェクトのファイル置き場へのリンク
+/library
 
 # Quartoが自動で足す行
 **/*.quarto_ipynb

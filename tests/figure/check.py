@@ -106,7 +106,6 @@ def check_definitions():
             if p.suffix in (".md", ".py", ".json", ".yml") and words.search(allowed.sub("", p.read_text(encoding="utf-8")))]
     report(not left, "プラグインに、D2 と作図のプログラムの記述が残っていない", left)
     report(not (KIT / "d2").exists() and not (KIT / "tools/build_chart.py").exists(), "D2 の道具と build_chart.py がない")
-    report("d2" not in (PLUGIN / "templates/devcontainer/Dockerfile").read_text(encoding="utf-8").lower(), "Dockerfile に D2 がない")
 
     print("\n指示書のひな形")
     brief = (PLUGIN / "templates/figure/brief.md").read_text(encoding="utf-8")

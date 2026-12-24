@@ -73,9 +73,6 @@ def check_templates(out):
     code, log = render(work)
     report(code != 0 and "01-sample/index.qmd に description" in log, "説明がないページを知らせて止まる")
 
-    settings = json.loads((TEMPLATES / "site/.claude/settings.json").read_text(encoding="utf-8"))
-    report("courseware@ghayashi-plugins" in settings["enabledPlugins"], "プラグインの登録")
-
 
 def build_course(work, color):
     assemble(work, color)

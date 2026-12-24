@@ -5,7 +5,7 @@ ID を名前に置き換えて、章ごとの知識マップとユニットの�
 計画の正本は _plan/ の表で、このページは見るためだけのもの。
 
 使い方: python _kit/tools/build_plan.py（教材リポジトリのルートで実行）
-出力:   plan.qmd（Gitに入れない。quarto preview で /plan.html を開いて見る）
+出力:   plan.qmd（Gitに入れない。ビルドすると _site/plan.html になる）
 """
 
 import sys
@@ -178,7 +178,7 @@ class Plan:
 
     def page(self):
         if not self.materials:
-            return HEAD + "まだ計画がありません。`/courseware:new` で、素材の棚卸しから始めます。\n"
+            return HEAD + "まだ計画がありません。素材の棚卸しから始めます。\n"
         text = HEAD + self.summary()
         if self.units:
             text += self.by_chapter() + self.leftovers()
