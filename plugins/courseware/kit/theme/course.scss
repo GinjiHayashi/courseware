@@ -75,15 +75,6 @@ main pre.output code { color: inherit; background: none; }
 main .code-copy-outer-scaffold:has(pre.bash):has(+ pre.output) > div.sourceCode { margin-bottom: 0; border-radius: $kit-radius-block $kit-radius-block 0 0; }
 main .code-copy-outer-scaffold:has(pre.bash) + pre.output { margin-top: 0; border-top: 1px solid $kit-term-line; border-radius: 0 0 $kit-radius-block $kit-radius-block; }
 
-/* 演習の結果（run_handson.py が作る）。続けて打ったコマンドと出力を、1つの画面のようにつなぐ */
-main .session {
-  margin: $kit-space-block-y 0; padding: .5rem 0; border-radius: $kit-radius-block; background: $kit-term-background; overflow: hidden;
-  & > .code-copy-outer-scaffold > div.sourceCode, & > pre.output { margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
-  pre.sourceCode { padding: .45rem 1rem; }
-  pre.output { padding: 0 1rem .45rem; }
-  .code-copy-button { background: $kit-term-background; } /* 長いコマンドの文字と重ならないように */
-}
-
 /* 表（ベースカラーは使わない） */
 main table { border-top: 2px solid $kit-color-table-edge; border-bottom: 2px solid $kit-color-table-edge; }
 main table td, main table th { padding: .55rem .8rem; border-color: $kit-color-table-line; }

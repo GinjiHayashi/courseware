@@ -93,4 +93,4 @@ handson: [dig-trace]
 | `_notes/outline.md` があり、必ず入れる素材がすべて節にある | `draft`（表に行があれば `outline` から） |
 | 構成の節がすべて `index.qmd` の見出しにある | `figures` |
 | `section` が `index.qmd` の見出しにある | `figures` |
-| 演習のフォルダが `handson/` にあり、今の手順で動かした結果がある | `review` |
+| 演習のフォルダが `handson/` にある | `review` |

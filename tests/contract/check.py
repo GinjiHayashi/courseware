@@ -3,7 +3,6 @@
 使い方: python tests/contract/check.py
 """
 
-import json
 import re
 import shutil
 import subprocess
@@ -18,12 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins/courseware"
 sys.path.insert(0, str(PLUGIN / "kit/tools"))
 import check_contract  # noqa: E402
-from run_handson import fingerprint  # noqa: E402
 
 COURSE = "_plan/course.yml"
 UNIT = "lecture/03-dns/_unit.yml"
 PAGE = "lecture/03-dns/index.qmd"
-RUN = "handson/dig-trace/results/run.json"
 UNIT_TEXT = """\
 id: 03-dns
 title: DNSの名前解決
@@ -180,9 +177,7 @@ def assemble(work):
     shutil.copytree(PLUGIN / "templates/site", work)
     shutil.copytree(PLUGIN / "kit", work / "_kit", ignore=shutil.ignore_patterns("__pycache__", "fonts", "katex"))
     (work / "lecture/03-dns").mkdir(parents=True)
-    (work / "handson/dig-trace/results").mkdir(parents=True)
-    (work / "handson/dig-trace/README.md").write_text("# 試し\n", encoding="utf-8")
-    (work / RUN).write_text(json.dumps({"source": fingerprint(work / "handson/dig-trace")}), encoding="utf-8")
+    (work / "handson/dig-trace").mkdir(parents=True)
     (work / UNIT).write_text(UNIT_TEXT, encoding="utf-8")
     (work / PAGE).write_text(PAGE_TEXT, encoding="utf-8")
     for name, text in PLAN.items():
@@ -347,11 +342,6 @@ def main():
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),
-            ("動かしていない演習", lambda w: (w / RUN).unlink(), "実行結果がありません"),
-            ("動かしたあとに手順を直した演習", lambda w: append(w / "handson/dig-trace/README.md", "追加\n"), "手順かスクリプトが変わっています"),
-            ("状態に書いていない演習の結果を載せたページ", lambda w: [
-                shutil.copytree(w / "handson/dig-trace", w / "handson/dig-more"),
-                append(w / PAGE, "\n{{< include /handson/dig-more/results/a.md >}}\n")], "「dig-more」を、handson に書いてください"),
             ("規則に合わない演習", lambda w: (w / "handson/dig-trace").rename(w / "handson/dig_trace"), "小文字の英数字とハイフン"),
         ]
         for i, (label, change, message) in enumerate(bad):
