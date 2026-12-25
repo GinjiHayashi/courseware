@@ -1,17 +1,18 @@
 """図（SVG）を、本文と同じ表示幅で開いて測る。構成図もグラフも、作り方に関係なく同じように調べる。
 
-調べること（設計書「構成図の規則」と「作図役との約束」。数値は表示幅760pxでの見た目の大きさ）
+図の形、並べ方、箱の数は調べない。内容に合わせて自由に描くため。
+
+調べること（設計書「読みやすさの下限」と「作図役との約束」。数値は表示幅760pxでの見た目の大きさ）
 - どの図も
   - ルートの <svg> に data-kind（diagram か chart）と、px の width と height がある。幅は760px以下
   - はみ出し、本来の大きさより拡大していないか
   - 図の端と、いちばん外側の箱や文字の余白（四辺とも20px）
-  - 文字が <text> のままで、大きさが12〜18px
+  - 文字が <text> のままで、大きさが12〜24px。文字どうしが重なっていない
   - 書体がSVGに埋め込まれていて、使った文字がすべて入っている。外のファイルを読み込んでいない
   - 色が _kit/palette.json の中にある（diagram は構成図用、chart はグラフ用）
 - 構成図（diagram）
-  - 文字と箱の枠（左右16px・上下12px）、アイコンと箱の左端（16px）
-  - まとまりの枠と中の箱（20px。上はまとまりの名前の下から）、箱どうしの間隔（16px）
-  - 複数行の文字の行間（文字の1.5倍）
+  - 文字やアイコンと、それを囲む箱の枠（左右8px・上下6px）
+  - 複数行の文字の行間（文字の1.25倍以上）
 - グラフ（chart）
   - 種類の違う系列の色を2つ以上使っているとき、3種類の色覚（P型、D型、T型）でも見分けられるか
     どの2色の組でも、色の差（CIE76 の ΔE）が20以上
@@ -37,12 +38,10 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 WIDTH = 760
-FONT_MIN, FONT_MAX = 12, 18
-PAD_X, PAD_Y = 16, 12
-GROUP_PAD = 20
+FONT_MIN, FONT_MAX = 12, 24
+PAD_X, PAD_Y = 8, 6
 EDGE = 20
-GAP = 16
-LINE_HEIGHT, LINE_TOLERANCE = 1.5, 0.05
+LINE_HEIGHT = 1.25
 MIN_DELTA = 20
 BACKGROUND = {"light": "#ffffff", "dark": "#222222"}
 
@@ -60,7 +59,7 @@ MEASURE = r"""
   const frame = svg.getBoundingClientRect();
   const scale = view && view.width ? frame.width / view.width : 1;
   const out = {width: frame.width, room: document.querySelector('#w').clientWidth, scale,
-               edge: null, texts: [], over: [], pads: [], groups: [], gaps: [], lines: []};
+               edge: null, texts: [], over: [], pads: [], clash: [], lines: []};
   const short = s => s.replace(/\s+/g, ' ').trim().slice(0, 24);
   const inside = (r, f, m = 0.5) => r.left >= f.left - m && r.right <= f.right + m && r.top >= f.top - m && r.bottom <= f.bottom + m;
 
@@ -83,6 +82,14 @@ MEASURE = r"""
     const style = getComputedStyle(t);
     out.texts.push({text: short(t.textContent), content: t.textContent, size: parseFloat(style.fontSize) * scale,
                     family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim(), weight: parseInt(style.fontWeight)});
+  }
+
+  // 文字どうしの重なり
+  const placed = texts.map(t => ({text: short(t.textContent), r: t.getBoundingClientRect()}));
+  for (const [i, a] of placed.entries()) for (const b of placed.slice(i + 1)) {
+    const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+    const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+    if (w > 2 && h > Math.min(a.r.height, b.r.height) * 0.35) out.clash.push({a: a.text, b: b.text});
   }
   if (svg.dataset.kind !== 'diagram') return out;
 
@@ -112,23 +119,6 @@ MEASURE = r"""
       const y = o.children.length ? top - o.box.top : Math.min(top - o.box.top, o.box.bottom - bottom);
       out.pads.push({label: label(o), x: Math.min(left - o.box.left, o.box.right - right), y});
     }
-    if (o.children.length) {
-      const c = o.children.map(i => i.box);
-      // まとまりの名前：中の箱より上にある文字（線に添えた文字は数えない）
-      const first = Math.min(...c.map(b => b.top));
-      const title = o.items.filter(i => i.el.tagName === 'text' && i.r.bottom <= first).map(i => i.r.bottom);
-      const under = title.length ? Math.max(...title) : o.box.top;
-      out.groups.push({label: label(o),
-                       side: Math.min(Math.min(...c.map(b => b.left)) - o.box.left, o.box.right - Math.max(...c.map(b => b.right))),
-                       top: first - under, bottom: o.box.bottom - Math.max(...c.map(b => b.bottom))});
-    }
-  }
-
-  // 箱どうしの間隔（入れ子でない箱の組）
-  for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
-    if (inside(a.box, b.box) || inside(b.box, a.box)) continue;
-    const gap = Math.max(b.box.left - a.box.right, a.box.left - b.box.right, b.box.top - a.box.bottom, a.box.top - b.box.bottom);
-    out.gaps.push({a: label(a), b: label(b), gap});
   }
 
   // 行間：同じ箱の中で、同じ大きさの文字の行が続くところ
@@ -296,16 +286,11 @@ def measured_problems(r, embedded):
         if p["x"] < PAD_X - 0.05 or p["y"] < PAD_Y - 0.05:
             found.append(f"文字と枠の余白が狭い: 「{p['label']}」左右 {p['x']:.1f}px、上下 {p['y']:.1f}px"
                          f"（左右{PAD_X}px・上下{PAD_Y}px以上）")
-    for g in r["groups"]:
-        if min(g["side"], g["top"], g["bottom"]) < GROUP_PAD - 0.05:
-            found.append(f"まとまりの余白が狭い: 「{g['label']}」左右 {g['side']:.1f}px、上 {g['top']:.1f}px、"
-                         f"下 {g['bottom']:.1f}px（{GROUP_PAD}px以上。上は名前の下から）")
-    for g in r["gaps"]:
-        if g["gap"] < GAP - 0.05:
-            found.append(f"箱の間隔が狭い: 「{g['a']}」と「{g['b']}」{g['gap']:.1f}px（{GAP}px以上）")
+    for o in r["clash"]:
+        found.append(f"文字が重なっています: 「{o['a']}」と「{o['b']}」")
     for line in r["lines"]:
-        if abs(line["ratio"] - LINE_HEIGHT) > LINE_TOLERANCE:
-            found.append(f"行間が文字の{LINE_HEIGHT}倍ではありません: 「{line['text']}」{line['ratio']:.2f}倍")
+        if line["ratio"] < LINE_HEIGHT - 0.01:
+            found.append(f"行間が狭い: 「{line['text']}」{line['ratio']:.2f}倍（文字の{LINE_HEIGHT}倍以上）")
     return found
 
 
@@ -318,10 +303,6 @@ def summary(kind, r):
         parts.append(f"文字 {min(sizes):.1f}〜{max(sizes):.1f}px")
     if r["pads"]:
         parts.append(f"文字と枠 左右 {min(p['x'] for p in r['pads']):.1f}px・上下 {min(p['y'] for p in r['pads']):.1f}px")
-    if r["groups"]:
-        parts.append(f"まとまり {min(min(g['side'], g['top'], g['bottom']) for g in r['groups']):.1f}px")
-    if r["gaps"]:
-        parts.append(f"箱の間隔 {min(g['gap'] for g in r['gaps']):.1f}px")
     return "、".join(parts)
 
 

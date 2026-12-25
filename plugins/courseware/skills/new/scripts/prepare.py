@@ -73,7 +73,10 @@ def link_library(root):
     for name in FOLDERS:
         (store / name).mkdir(parents=True, exist_ok=True)
     count = sum(1 for p in (store / "sources").rglob("*.md"))
-    return f"{store}/sources（Markdown {count}件）"
+    waiting = sorted(p.name for p in (store / "raw").iterdir()
+                     if not p.name.startswith(".") and not (store / "sources" / p.stem / "index.md").is_file())
+    note = f"\n取り込んでいない資料: {'、'.join(waiting)}" if waiting else ""
+    return f"{store}/sources（Markdown {count}件）{note}"
 
 
 def value(text, key):

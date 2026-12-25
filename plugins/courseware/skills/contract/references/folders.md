@@ -11,9 +11,11 @@
 | `requirements.txt` | 図のスクリプトで使うライブラリ |
 | `lecture/<ユニット>/` | 学習教材。1フォルダが1ページ |
 | `handson/<演習>/` | ハンズオン。ページにしない |
-| `_plan/` | 教材全体の状態（`course.yml`）、方針（`brief.md`）、改善の提案（`proposals.md`）、素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧 |
+| `_plan/` | 教材全体の状態（`course.yml`）、方針（`brief.md`）、改善の提案（`proposals.md`）、素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧、素材のライセンス（`licenses.md`） |
 | `_kit/` | プラグインから複製したもの。手で編集しない |
 | `library/raw/`、`library/sources/` | 元の資料と、構造化した資料。Gitに入れず、プロジェクトのファイル置き場に置く |
+
+`library/sources/` には、はじめからMarkdownの資料（`<名前>.md`）と、取り込みや調査で作った資料のフォルダ（`<資料名>/index.md` と `extracted/`）が並びます。フォルダの資料は、先に `index.md` を読みます。形は `courseware:ingest` と `courseware:research` にあります。
 
 ## ユニットの中
 

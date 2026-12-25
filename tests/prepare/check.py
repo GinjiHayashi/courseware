@@ -67,6 +67,12 @@ def main():
         code, log = prepare(work, files)
         report("Markdown 1件" in log and "取り込んでいないコミット 0、マージ前のコミット 0" in log, "2回目も同じ結果になる", log)
 
+        (work / "library/raw/guide.pdf").write_bytes(b"%PDF")
+        report("取り込んでいない資料: guide.pdf" in prepare(work, files)[1], "取り込んでいない資料を知らせる")
+        (work / "library/sources/guide").mkdir()
+        (work / "library/sources/guide/index.md").write_text("# guide\n", encoding="utf-8")
+        report("取り込んでいない資料" not in prepare(work, files)[1], "取り込んだあとは知らせない")
+
         run(home, "git", "init", "-q", "blank")
         code, log = prepare(home, files)
         report(f"場所: {work}" in log and f"空のリポジトリ: {home / 'blank'}" in log, "教材があっても、空のリポジトリを示す", log)

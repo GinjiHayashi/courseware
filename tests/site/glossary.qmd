@@ -1,6 +1,7 @@
 ---
 title: "用語集"
 include-after-body: _kit/theme/glossary.html
+filters: [_kit/theme/term-pages.lua]
 ---
 
 ## DNS {#dns}

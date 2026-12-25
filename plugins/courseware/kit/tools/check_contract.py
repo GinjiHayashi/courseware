@@ -35,6 +35,12 @@ PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
 PREINSTALLED = {"matplotlib"}
 LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
+# 素材のライセンス。ない教材（0.14.2 までに作ったもの）は、そのまま認める
+LICENSES = ("_plan/licenses.md", "initialized", ["素材", "種類", "ライセンス", "商用利用", "出典", "使う場所"])
+LICENSE_KINDS = ["資料", "画像", "アイコン", "データ", "ライブラリ"]
+COMMERCIAL_USES = ["可", "条件つき", "不可", "要確認"]
+IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".mp4", ".webm"}
+
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
 UNIT_NAME = re.compile(rf"\d{{2}}-{WORDS}")
 HANDSON_NAME = re.compile(WORDS)
@@ -140,6 +146,7 @@ class Checker:
     def plan(self, stage):
         """棚卸し、知識マップ、ユニット一覧のつながりを調べる。"""
         self.brief(stage)
+        self.licenses(stage)
         materials = self.table(MATERIALS, stage, MATERIAL_ID)
         concepts = self.table(CONCEPTS, stage, CONCEPT_ID)
         chapters = self.table(CHAPTERS, stage)
@@ -175,6 +182,19 @@ class Checker:
                 self.add(path, f"「{item}」の行がありません")
             elif rows[item] == "未定" and COURSE_STAGES.index(stage) >= COURSE_STAGES.index("materials"):
                 self.add(path, f"「{item}」が未定です。棚卸しの前に決めてください")
+
+    def licenses(self, stage):
+        """素材のライセンスの表と、外から持ってきた画像が表にあるかを調べる。"""
+        path = self.root / LICENSES[0]
+        rows = (self.table(LICENSES, stage) or []) if path.is_file() else []
+        for row in rows:
+            self.choice(path, row, "種類", LICENSE_KINDS, f"{row['素材']} の")
+            self.choice(path, row, "商用利用", COMMERCIAL_USES, f"{row['素材']} の")
+        listed = {row["素材"] for row in rows}
+        for file in sorted(self.root.glob("lecture/*/assets/**/*")):
+            made = re.match(r"F[1-9]\d*[-.]", file.name)  # 教材の図（F1-light.svg など）
+            if file.suffix.lower() in IMAGES and not made and file.name not in listed:
+                self.add(file, "外から持ってきた画像なら、_plan/licenses.md に出典とライセンスを書いてください")
 
     def requirements(self, libraries):
         """ライブラリの一覧にあるものが、版を固定して requirements.txt にあるかを調べる。"""

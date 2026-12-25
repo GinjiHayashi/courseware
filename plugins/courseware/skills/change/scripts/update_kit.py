@@ -68,7 +68,18 @@ def settings(apply):
     if "/library/" in ignored.split():
         changes.append(".gitignore の /library/ を /library にする（ファイル置き場へのリンクも除く）")
         ignored = re.sub(r"^/library/$", "/library", ignored, flags=re.M)
+    glossary = ROOT / "glossary.qmd"
+    terms = glossary.read_text(encoding="utf-8") if glossary.exists() else ""
+    if terms and "term-pages.lua" not in terms:
+        after = "include-after-body: _kit/theme/glossary.html\n"
+        if after in terms and not re.search(r"^filters:", terms, re.M):
+            changes.append("glossary.qmd に、用語が登場するページの一覧（term-pages.lua）を足す")
+            terms = terms.replace(after, after + "filters: [_kit/theme/term-pages.lua]\n", 1)
+        else:
+            changes.append("glossary.qmd の先頭の設定に、filters: [_kit/theme/term-pages.lua] を手で足してください")
     if apply:
+        if terms:
+            glossary.write_text(terms, encoding="utf-8")
         quarto.write_text(text, encoding="utf-8")
         ignore.write_text(ignored, encoding="utf-8")
     return changes

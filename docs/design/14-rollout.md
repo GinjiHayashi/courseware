@@ -21,4 +21,4 @@
 5. **資料と検査。** `ingest`、`research`、`fact-checker`、`ja-editor`、`page-qa`。
 6. **動く図とハンズオン。** `anim-js`、`anim-manim`、`handson-builder`、実行結果をページに載せる仕組み、一括処理。
 
-資料の取り込みを動く図より先にするのは、教材を作るたびに使うためです。段階5までは、素材を手作業で `library/sources/` に置いて進めます。
+資料の取り込みを動く図より先にするのは、教材を作るたびに使うためです。段階5の前は、素材を手作業で `library/sources/` に置いて進めました。

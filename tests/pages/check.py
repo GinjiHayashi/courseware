@@ -231,6 +231,16 @@ def check_bad_pages(base, tmp):
         report(bool(found) and code == (1 if title == MUST else 0) and "Traceback" not in log, label, found[0] if found else log)
 
 
+def check_same_figure(base, tmp):
+    print("\nライト用とダーク用が同じ図を見つける")
+    work = tmp / "same-figure"
+    shutil.copytree(base, work, ignore=shutil.ignore_patterns("_site", ".quarto"))
+    assets = work / "lecture/01-dns/assets"
+    shutil.copyfile(assets / "F1-light.svg", assets / "F1-dark.svg")
+    code, log = pages(work)
+    report(code == 1 and "図 F1 のライト用とダーク用が同じ画像です" in group(log, MUST), "同じ画像の図", log if code != 1 else "")
+
+
 def check_external(base, tmp):
     """手元のサーバーで、開けるURLと開けないURLを試す。"""
     print("\n外部のサイトへのリンク")
@@ -276,6 +286,7 @@ def main():
         tmp = Path(tmp)
         base = check_good(tmp)
         check_bad_pages(base, tmp)
+        check_same_figure(base, tmp)
         check_external(base, tmp)
         check_bad_text(tmp)
 
