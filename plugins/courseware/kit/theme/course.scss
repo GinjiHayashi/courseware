@@ -225,3 +225,11 @@ main .kit-steps {
   input[type="range"] { flex: 1; min-width: 0; accent-color: $kit-color-accent; }
   .kit-steps-count { min-width: 3.2em; text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; color: $kit-color-subtle; }
 }
+
+/* 動画（video.html が作る）。枠と説明の欄は、コマ送りと同じ */
+main .kit-video {
+  max-width: 642px;
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+  .kit-steps-text { margin: .75rem 1rem 0; }
+  .kit-steps-controls { margin-top: .75rem; }
+}

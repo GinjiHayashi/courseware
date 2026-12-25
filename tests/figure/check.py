@@ -19,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
@@ -202,6 +203,89 @@ def check_steps(work, out, shots):
         report(changed != source and r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", (r.stdout + r.stderr)[:600])
 
 
+VIDEO = """from kit_scene import *
+
+
+class F2(KitScene):
+    def construct(self):
+        card = VGroup(self.box(200, 120, 200, 80), self.text("イメージ", 300, 160))
+        self.scene()
+        self.play(FadeIn(card))
+        self.scene()
+        self.play(card.animate.shift(RIGHT * 0.5))
+"""
+VIDEO_BRIEF = "# F2 の指示書\n\n## 場面の説明\n\n1. 1つ目の説明です。\n2. `docker run` で動かします。\n\n## 図にする理由\n\n1. ちがう一覧\n"
+
+
+def check_video(work):
+    """小さな動画を、下見、検査、確定の順に作る。Manim が要る（setup_env.py --manim）。"""
+    print("\n動画")
+    unit = work / "lecture/01-v"
+    folder = unit / "_figures/F2"
+    folder.mkdir(parents=True)
+    (folder / "brief.md").write_text(VIDEO_BRIEF, encoding="utf-8")
+    source = folder / "F2.py"
+
+    def draft(text):
+        source.write_text(text, encoding="utf-8")
+        return run(work / "_kit/tools/render_video.py", "lecture/01-v", "F2", "--draft", cwd=work)
+
+    r = draft(VIDEO)
+    report(r.returncode == 0 and "合格" in r.stdout and "2場面" in r.stdout and not (unit / "assets").exists(), "下見は合格し、assets/ に書かない", r.stdout + r.stderr)
+    second = "        self.scene()\n        self.play(card.animate"
+    broken = {
+        "場面の数": (VIDEO.replace(second, "        self.play(card.animate"), "数をそろえてください"),
+        "端に近い": (VIDEO.replace("RIGHT * 0.5", "RIGHT * 2.3"), "場面2: 部品が画面の端に近すぎます"),
+        "小さい文字": (VIDEO.replace("300, 160)", "300, 160, 12)"), "場面1、場面2: 文字の大きさ"),
+        "重なる文字": (VIDEO.replace("300, 160))", "300, 160), self.text(\"重なり\", 310, 162))"), "文字が重なっています"),
+        "表にない色": (VIDEO.replace("RIGHT * 0.5)", "RIGHT * 0.5).set_fill(\"#ff0000\")"), "色の表にない色 #ff0000"),
+    }
+    with ThreadPoolExecutor(3) as pool:  # 原稿の場所を分けて、同時に調べる
+        def one(item):
+            label, (text, message) = item
+            place = work / f"lecture/02-{len(label)}-{abs(hash(label))}/_figures/F2"
+            place.mkdir(parents=True)
+            shutil.copy2(folder / "brief.md", place)
+            (place / "F2.py").write_text(text, encoding="utf-8")
+            return label, message, run(work / "_kit/tools/render_video.py", place.parents[1].relative_to(work), "F2", "--draft", cwd=work)
+        for label, message, r in pool.map(one, broken.items()):
+            report(r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", r.stdout + r.stderr)
+    for path in work.glob("lecture/02-*"):
+        shutil.rmtree(path)
+
+    # 「場面の説明」がなければ、動きだけの動画になる
+    place = work / "lecture/03-motion/_figures/F2"
+    place.mkdir(parents=True)
+    (place / "brief.md").write_text(VIDEO_BRIEF.split("## 場面の説明")[0], encoding="utf-8")
+    motion = VIDEO.replace("        self.scene()\n", "")
+    for label, text, code, message in (
+        ("動きだけの動画と数式", motion + '        self.play(FadeIn(self.formula(r"\\sigma(W\\boldsymbol{x})", 300, 280)))\n', 0, "動きだけ"),
+        ("動きだけの動画の余白", motion.replace("RIGHT * 0.5", "RIGHT * 2.3"), 1, "秒: 部品が画面の端に近すぎます"),
+        ("動きだけの動画での scene()", VIDEO, 1, "数をそろえてください"),
+    ):
+        (place / "F2.py").write_text(text, encoding="utf-8")
+        r = run(work / "_kit/tools/render_video.py", "lecture/03-motion", "F2", "--draft", cwd=work)
+        report(r.returncode == code and message in r.stdout, f"{label}（{message}）", r.stdout + r.stderr)
+    info = json.loads((Path(tempfile.gettempdir()) / "courseware-video/03-motion/main/F2.json").read_text(encoding="utf-8"))
+    report(info["loop"] is True and info["scenes"] == [], "動きだけの動画は、繰り返す指定になる", info)
+    shutil.rmtree(place.parents[1])
+
+    chosen = folder / "candidates/b"
+    chosen.mkdir(parents=True)
+    (chosen / "F2.py").write_text(VIDEO.replace("イメージ", "案b"), encoding="utf-8")
+    (chosen / "F2-sheet.png").write_bytes(b"x")
+    r = run(work / "_kit/tools/pick_figure.py", "lecture/01-v", "F2", "b", cwd=work)
+    names = sorted(p.name for p in (unit / "assets").glob("*")) if (unit / "assets").exists() else []
+    report(r.returncode == 0 and names == ["F2-dark.mp4", "F2-dark.png", "F2-light.mp4", "F2-light.png", "F2.json"], "確定すると、2本の動画、静止画、場面の説明ができる", (names, r.stdout + r.stderr))
+    if names:
+        info = json.loads((unit / "assets/F2.json").read_text(encoding="utf-8"))
+        report([s["text"] for s in info["scenes"]] == ["1つ目の説明です。", "`docker run` で動かします。"] and info["scenes"][1]["time"] >= 1.9, "場面の説明と時刻が入る", info)
+        data = (unit / "assets/F2-light.mp4").read_bytes()
+        report(0 < data.find(b"moov") < data.find(b"mdat"), "読み込みの途中から再生できる形になっている")
+        report((unit / "assets/F2-light.png").read_bytes() != (unit / "assets/F2-dark.png").read_bytes(), "ライト用とダーク用で色が違う")
+    report("案b" in source.read_text(encoding="utf-8") and not (folder / "candidates").exists() and not list(folder.glob("*.png")), "選んだ原稿だけが残る")
+
+
 def small(work, name, build):
     """小さな構成図を作って保存し、パスを返す。"""
     from common import Canvas, palette as colors
@@ -347,6 +431,7 @@ def main():
         shots = args.out.resolve() if args.out else tmp / "shots"
         out = check_samples(work, shots)
         check_steps(work, out, shots)
+        check_video(work)
         check_broken(work, out)
         check_pick(work)
         os.chdir(ROOT)

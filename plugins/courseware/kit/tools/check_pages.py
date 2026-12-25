@@ -197,7 +197,7 @@ class Checker:
         for number, line in enumerate(body + [""], 1):
             start = re.match(r"\s*:::+\s*\{#fig-([\w-]+)([^}]*)", line)
             if start:
-                frame = {"id": start[1], "steps": ".steps" in start[2].split(), "line": number, "images": [], "text": []}
+                frame = {"id": start[1], "steps": ".steps" in start[2].split(), "video": ".video" in start[2].split(), "line": number, "images": [], "links": [], "text": []}
                 continue
             if frame is None:
                 continue
@@ -207,10 +207,11 @@ class Checker:
                 frame = None
             elif re.search(r"!\[", line):
                 frame["images"] += re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)\{([^}]*)\}", line) or [("", "")]
+                frame["links"] += re.findall(r"\}\]\(([^)\s]+)\)", line)
             elif line.strip():
                 frame["text"].append(line.strip())
         for name, figure in listed.items():
-            if figure.get("status") == "approved" and figure.get("type") in ("svg", "js") and str(name).upper() not in placed:
+            if figure.get("status") == "approved" and figure.get("type") in ("svg", "js", "manim") and str(name).upper() not in placed:
                 self.add(self.must, path, 0, f"承認済みの図 {name} が、ページに置かれていません（::: {{#fig-{str(name).lower()}}}）")
 
     def figure(self, path, frame, listed):
@@ -234,8 +235,22 @@ class Checker:
             self.add(self.must, path, line, f"図 {name} の枠に .steps がありますが、画像がコマ送りの図ではありません（SVGに data-steps がない）")
         elif steps and listed.get(name, {}).get("type") not in (None, "js"):
             self.add(self.must, path, line, f"図 {name} はコマ送りの図です。_unit.yml の type を js にしてください")
+        self.video(path, frame, name, listed)
         if not frame["text"]:
             self.add(self.must, path, line, f"図 {name} に説明がありません。画像の下の段落に、図で伝えたいことを1文で書いてください")
+
+    def video(self, path, frame, name, listed):
+        """動画の枠に、動画へのリンクと、再生の情報のファイルがあるかを調べる。"""
+        line, kind = frame["line"], listed.get(name, {}).get("type")
+        if frame["video"] != (kind == "manim") and name in listed:
+            self.add(self.must, path, line, f"図 {name} の枠の .video と、_unit.yml の type が合いません。動画なら、枠に .video を付け、type を manim にしてください")
+        if not frame["video"]:
+            return
+        for mode in ("light", "dark"):
+            if f"assets/{name}-{mode}.mp4" not in frame["links"]:
+                self.add(self.must, path, line, f"動画 {name} の{mode}用の画像を、assets/{name}-{mode}.mp4 へのリンクで包んでください")
+        if not (path.parent / f"assets/{name}.json").is_file():
+            self.add(self.must, path, line, f"動画 {name} の再生の情報（assets/{name}.json）がありません。pick_figure.py で作り直してください")
 
     def screens(self, sources):
         from playwright.sync_api import sync_playwright
@@ -294,6 +309,24 @@ class Checker:
             elif not all(box.locator(f".kit-steps-stage img.{mode}-content").count() for mode in ("light", "dark")):
                 self.add(self.must, path, 0, f"コマ送りの図 {box.get_attribute('id')} が、ライトかダークのどちらかで表示されません。"
                          "画像を、それぞれ同じ画像へのリンクで包んでください")
+        for i in range(page.locator("main .video").count()):
+            box = page.locator("main .video").nth(i)
+            name, problem = box.get_attribute("id"), None
+            if not box.locator("video").count():
+                problem = "が動きません。_quarto.yml の include-after-body に _kit/theme/video.html があるか確かめてください"
+            else:
+                state = box.locator("video").evaluate("""async video => {
+                  video.scrollIntoView();
+                  try { await video.play(); } catch (error) { return 'error'; }
+                  await new Promise(done => setTimeout(done, 400));
+                  video.pause();
+                  return video.currentTime > 0 && video.videoWidth ? 'ok' : 'error'; }""")
+                if state != "ok":
+                    problem = "を再生できません。pick_figure.py で作り直してください"
+                elif not box.locator(".kit-steps-text > p.on, .kit-steps-controls").count():
+                    problem = "の場面の説明か、止めるボタンが出ません。_quarto.yml の resources に /lecture/*/assets/* があるか確かめてください"
+            if problem:
+                self.add(self.must, path, 0, f"動画 {name} {problem}")
         page.close()
         for name in sorted(missing):
             if name != "/favicon.ico" and Path(name).name not in written:

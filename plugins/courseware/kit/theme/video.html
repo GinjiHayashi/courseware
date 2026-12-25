@@ -1,0 +1,108 @@
+<script>
+// 動画。::: {#fig-f2 .video} の中の「動画へのリンクで包んだ画像」を、再生できる枠に替える。
+// 場面の説明は assets/<図ID>.json から読み、再生の位置に合わせて動画の下に出す。
+// 説明がない動画（loop が true）は動きだけを見せるもので、画面に入っている間、繰り返し再生する。
+(function () {
+// 動きだけの動画に、止めるボタンと、位置を動かすつまみを付ける
+function repeat(player, video, duration) {
+  // 動きを減らす設定の人には、押すまで動かさない
+  var held = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = false;
+  var controls = document.createElement('div'), button = document.createElement('button'), slider = document.createElement('input');
+  controls.className = 'kit-steps-controls';
+  button.type = 'button';
+  slider.type = 'range';
+  slider.min = 0;
+  slider.max = duration;
+  slider.step = 0.05;
+  slider.value = 0;
+  slider.setAttribute('aria-label', '再生の位置');
+  controls.append(button, slider);
+  player.append(controls);
+  var run = function () {
+    if (seen && !held) video.play().catch(function () { held = true; face(); }); else video.pause();
+    face();
+  };
+  var face = function () {
+    var label = held ? '再生' : '一時停止';
+    button.innerHTML = '<i class="bi bi-' + (held ? 'play' : 'pause') + '-fill" aria-hidden="true"></i>';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  var toggle = function () { held = !held; run(); };
+  button.addEventListener('click', toggle);
+  video.addEventListener('click', toggle);
+  slider.addEventListener('input', function () { held = true; run(); video.currentTime = Number(slider.value); });
+  // timeupdate は1秒に4回ほどしか来ないので、つまみは画面の書き換えに合わせて動かす
+  var follow = function () {
+    if (!video.paused) { slider.value = video.currentTime; requestAnimationFrame(follow); }
+  };
+  video.addEventListener('play', follow);
+  new IntersectionObserver(function (entries) { seen = entries[entries.length - 1].isIntersecting; run(); }, { threshold: 0.4 }).observe(video);
+  face();
+}
+
+document.querySelectorAll('.video').forEach(async function (box) {
+  var links = ['light', 'dark'].map(function (mode) {
+    var image = box.querySelector('a img.' + mode + '-content');
+    return image && { image: image, video: image.closest('a').href };
+  });
+  if (!links[0] || !links[1]) return; // リンクのままでも、押せば動画を開ける
+  var info = { scenes: [] };
+  try {
+    var answer = await fetch(links[0].video.replace(/-light\.mp4$/, '.json'));
+    if (answer.ok) info = await answer.json();
+  } catch (error) { /* 説明を読めない画面では、動画だけを見せる */ }
+
+  var player = document.createElement('div');
+  player.className = 'kit-steps kit-video';
+  var video = document.createElement('video');
+  video.playsInline = video.muted = true;
+  video.controls = !info.loop;
+  video.loop = Boolean(info.loop);
+  video.preload = 'metadata';
+  video.setAttribute('aria-label', links[0].image.alt || '動画');
+  player.append(video);
+  if (info.scenes.length) {
+    var text = document.createElement('div');
+    text.className = 'kit-steps-text';
+    text.setAttribute('aria-live', 'polite');
+    info.scenes.forEach(function (scene) {
+      var line = document.createElement('p');
+      scene.text.split('`').forEach(function (part, k) {
+        if (k % 2) line.appendChild(document.createElement('code')).textContent = part; else line.append(part);
+      });
+      text.append(line);
+    });
+    player.append(text);
+  }
+  // 再生の位置の場面だけを見せる。始める前は1つ目
+  var tell = function () {
+    var now = 0;
+    info.scenes.forEach(function (scene, i) { if (video.currentTime >= scene.time - 0.05) now = i; });
+    player.querySelectorAll('.kit-steps-text > p').forEach(function (el, i) { el.classList.toggle('on', i === now); });
+  };
+  video.addEventListener('timeupdate', tell);
+  video.addEventListener('seeking', tell);
+
+  // ライトとダークを切り替えたら、同じ位置から続ける
+  var shown = null;
+  var choose = function () {
+    var link = links[document.body.classList.contains('quarto-dark') ? 1 : 0];
+    if (link === shown) return;
+    var time = video.currentTime, playing = shown && !video.paused && !video.ended;
+    shown = link;
+    video.poster = link.image.src;
+    video.src = link.video;
+    if (time || playing) video.addEventListener('loadedmetadata', function () { video.currentTime = time; if (playing) video.play(); }, { once: true });
+  };
+  choose();
+  tell();
+  new MutationObserver(choose).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  var old = links.map(function (link) { return link.image.closest('p') || link.image.closest('a'); });
+  old[0].before(player);
+  old.forEach(function (el) { el.remove(); });
+  if (info.loop) repeat(player, video, info.duration);
+});
+})();
+</script>

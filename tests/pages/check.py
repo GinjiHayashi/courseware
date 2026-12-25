@@ -3,6 +3,7 @@
 使い方: python tests/pages/check.py
 """
 
+import functools
 import http.server
 import re
 import shutil
@@ -263,9 +264,68 @@ def check_steps(base, tmp):
         replace(work / PAGE, linked.format(mode), f"![](assets/F1-{mode}.svg){{.{mode}-content}}")
     code, log = pages(work)
     report(code == 1 and "どちらかで表示されません" in group(log, MUST), "リンクで包まず、片方の画像が消える", log)
-    replace(work / "_quarto.yml", "    include-after-body: _kit/theme/steps.html\n", "")
+    replace(work / "_quarto.yml", "    include-after-body: [_kit/theme/steps.html, _kit/theme/video.html]\n", "")
     code, log = pages(work)
     report(code == 1 and "fig-f1 が動きません" in group(log, MUST), "部品を読み込んでいない", log)
+
+
+def check_video(base, tmp):
+    print("\n動画")
+    work = tmp / "video"
+    shutil.copytree(base, work, ignore=shutil.ignore_patterns("_site", ".quarto"))
+    assets = work / "lecture/01-dns/assets"
+    for mode, color in (("light", "white"), ("dark", "black")):
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color={color}:s=640x360:d=2", "-pix_fmt", "yuv420p", assets / f"F1-{mode}.mp4"], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-i", assets / f"F1-{mode}.mp4", "-frames:v", "1", assets / f"F1-{mode}.png"], check=True)
+        replace(work / PAGE, "[![](assets/F1-{0}.svg){{.{0}-content}}](assets/F1-{0}.svg)".format(mode),
+                "[![動画](assets/F1-{0}.png){{.{0}-content}}](assets/F1-{0}.mp4)".format(mode))
+    replace(work / PAGE, "::: {#fig-f1}", "::: {#fig-f1 .video}")
+    code, log = pages(work)
+    must = group(log, MUST)
+    report(code == 1 and "type を manim に" in must and "assets/F1.json）がありません" in must, "種類の違いと、再生の情報がないこと", log)
+    replace(work / "lecture/01-dns/_unit.yml", "type: svg, status: approved", "type: manim, status: approved")
+    (assets / "F1.json").write_text('{"duration": 2, "scenes": [{"time": 0, "text": "1つ目"}, {"time": 1, "text": "2つ目"}]}', encoding="utf-8")
+    code, log = pages(work)
+    report(code == 0 and "問題はありません" in log, "正しく置いた動画は、再生でき、何も言わない", log)
+    (assets / "F1.json").write_text('{"duration": 2, "loop": true, "scenes": []}', encoding="utf-8")
+    code, log = pages(work)
+    report(code == 0 and "問題はありません" in log, "動きだけの動画も、何も言わない", log)
+    motion(work / "_site")
+    (assets / "F1-light.mp4").write_bytes(b"broken")
+    code, log = pages(work)
+    report(code == 1 and "fig-f1 を再生できません" in group(log, MUST), "壊れた動画", log)
+
+
+def motion(site):
+    """動きだけの動画が、画面に入ると始まり、止めるボタンで止まることを確かめる。"""
+    from playwright.sync_api import sync_playwright
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as tool:
+        browser = tool.chromium.launch()
+        for reduced in (False, True):
+            page = browser.new_page(reduced_motion="reduce" if reduced else "no-preference")
+            page.goto(f"http://127.0.0.1:{server.server_port}/lecture/01-dns/index.html")
+            video = page.locator("#fig-f1 video")
+            video.scroll_into_view_if_needed()
+            page.wait_for_timeout(700)
+            paused = video.evaluate("v => v.paused")
+            if reduced:
+                report(paused, "動きを減らす設定では、自動で始まらない")
+                continue
+            report(not paused and video.evaluate("v => v.loop && !v.controls"), "画面に入ると、自動で始まって繰り返す")
+            page.click('#fig-f1 button[aria-label="一時停止"]')
+            page.evaluate("scrollTo(0, 0)")
+            video.scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            report(video.evaluate("v => v.paused"), "止めたあとは、画面に入り直しても始まらない")
+        browser.close()
+    server.shutdown()
 
 
 def check_external(base, tmp):
@@ -301,6 +361,8 @@ def check_bad_text(tmp):
         file.write_text(f"## 見出し\n\n前の文です。\n{text}\n", encoding="utf-8")
         found = check_text.check(file)
         report(len(found) == 1 and found[0][0] == 4 and re.search(message, found[0][1]), label, str(found))
+    file.write_text("## 見出し\n\n" + f"[![{'あ' * 60}](a.png){{.light-content}}](a.mp4)\n[![{'あ' * 60}](b.png){{.dark-content}}](b.mp4)\n", encoding="utf-8")
+    report(not check_text.check(file), "画像の説明は、文として調べない", check_text.check(file))
     for title in ("DNSとは", "なぜ必要か", "何が起きる？"):
         file.write_text(f"## {title}\n", encoding="utf-8")
         report([x[0] for x in check_text.check(file)] == [1], f"疑問形の見出し「{title}」")
@@ -315,6 +377,7 @@ def main():
         check_bad_pages(base, tmp)
         check_same_figure(base, tmp)
         check_steps(base, tmp)
+        check_video(base, tmp)
         check_external(base, tmp)
         check_bad_text(tmp)
 

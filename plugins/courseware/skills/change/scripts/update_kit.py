@@ -54,13 +54,25 @@ def settings(apply):
         block = '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n'
         anchor = re.search(r"^(# 表紙に載せる.*\n)?chapter-descriptions:", text, re.M)
         text = text[:anchor.start()] + block + text[anchor.start():] if anchor else text.rstrip("\n") + "\n\n" + block
-    if "steps.html" not in text:
+    if "video.html" not in text:
+        block = "# コマ送りの図と、動画を動かす\n{0}include-after-body: [_kit/theme/steps.html, _kit/theme/video.html]\n"
+        old = re.search(r"^(\s+)(?:# コマ送りの図を動かす\n\s+)?include-after-body: _kit/theme/steps\.html\n", text, re.M)
         css = re.search(r"^(\s+)css: _kit/theme/fonts/fonts\.css\n", text, re.M)
-        if css and not re.search(r"^\s+include-after-body:", text, re.M):
-            changes.append("_quarto.yml に、コマ送りの図を動かす部品（steps.html）を足す")
-            text = text[:css.end()] + f"{css[1]}# コマ送りの図を動かす\n{css[1]}include-after-body: _kit/theme/steps.html\n" + text[css.end():]
+        if old:
+            changes.append("_quarto.yml に、動画を動かす部品（video.html）を足す")
+            text = text[:old.start()] + old[1] + block.format(old[1]) + text[old.end():]
+        elif css and not re.search(r"^\s+include-after-body:", text, re.M):
+            changes.append("_quarto.yml に、コマ送りの図と動画を動かす部品（steps.html、video.html）を足す")
+            text = text[:css.end()] + css[1] + block.format(css[1]) + text[css.end():]
         else:
-            changes.append("_quarto.yml の format.html に、include-after-body: _kit/theme/steps.html を手で足してください")
+            changes.append("_quarto.yml の format.html に、include-after-body: [_kit/theme/steps.html, _kit/theme/video.html] を手で足してください")
+    if "/lecture/*/assets/*" not in text:
+        resources = re.search(r'^\s+resources: \[[^\]\n]*(?=\])', text, re.M)
+        if resources:
+            changes.append("_quarto.yml の resources に、図と動画のフォルダを足す")
+            text = text[:resources.end()] + ', "/lecture/*/assets/*"' + text[resources.end():]
+        else:
+            changes.append("_quarto.yml の resources に、/lecture/*/assets/* を手で足してください")
     ignore = ROOT / ".gitignore"
     ignored = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
     if "/plan.qmd" not in ignored.split():
@@ -98,7 +110,8 @@ def old_figures():
     for path in sorted(ROOT.glob("lecture/*/_figures/*/*.d2")):
         notes.append(f"{path.relative_to(ROOT)} は D2 の原稿です。D2 は使えなくなったので、図の修正で描き直してください")
     for path in sorted(ROOT.glob("lecture/*/_figures/*/*.py")):
-        if path.stem == path.parent.name and "--mode" not in path.read_text(encoding="utf-8"):
+        text = path.read_text(encoding="utf-8")
+        if path.stem == path.parent.name and "--mode" not in text and "from kit_scene import" not in text:  # 動画は別の約束で動く
             notes.append(f"{path.relative_to(ROOT)} は --mode と --out を受け取りません。図の修正で描き直してください")
     return notes
 

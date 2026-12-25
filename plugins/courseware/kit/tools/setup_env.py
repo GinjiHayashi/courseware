@@ -6,11 +6,12 @@
 - 図に使うアイコンの素材集（一般のアイコンと製品のロゴ）
 - Python のライブラリ（検査と作図に使うもの、教材の requirements.txt に書いたもの）
 - 画面の検査に使う Playwright。ブラウザーが用意されている環境では、それに合う版を入れる
+- --manim を付けたときだけ、動画を作る Manim と、数式を描く LaTeX（約1分かかり、450MBほど使うため）
 
 プロジェクトのスレッドは、始まるたびに作業場所が新しくなるので、作業の前に毎回実行する。
 Pythonの標準ライブラリだけで動く。版を変えるときは、下の定数とチェックサムを一緒に直す。
 
-使い方: python _kit/tools/setup_env.py [--check]
+使い方: python _kit/tools/setup_env.py [--manim] [--check]
 --check を付けると、足りないものを示すだけで、何も入れない。足りなければ終了コード1を返す。
 """
 
@@ -56,6 +57,9 @@ ICONS = {
     "logos": ("simple-icons", "16.41.0", "1c3449241d3069e6cdb778f64477ac7e4ebc5fff3e315a46b06d5386eceb42c1"),  # 製品のロゴ（CC0-1.0）
 }
 ICON_DIR = Path("/usr/local/share/courseware/icons")  # 作図役が、ここから使うものを写す
+
+MANIM = "0.22.1"
+MANIM_DIR = Path("/opt/courseware-manim")  # ほかのライブラリと版がぶつからないように、専用の場所に入れる
 
 
 def run(*command):
@@ -133,6 +137,32 @@ def install_icons(name):
         made.rename(ICON_DIR / name)
 
 
+def manim_ready():
+    return (MANIM_DIR / f"VERSION-{MANIM}").is_file() and all(map(shutil.which, ("ffmpeg", "latex", "dvisvgm")))
+
+
+def install_manim():
+    """文字を描く部品（Pango）は配布物に入っていないので、開発用のファイルから作る。"""
+    system = [] if shutil.which("ffmpeg") else ["ffmpeg"]
+    system += [] if shutil.which("latex") else ["texlive-latex-base"]
+    system += [] if shutil.which("dvisvgm") else ["dvisvgm"]
+    if not shutil.which("gcc"):
+        system.append("build-essential")
+    if not shutil.which("pkg-config") or subprocess.run(["pkg-config", "--exists", "pangocairo"]).returncode:
+        system += ["libpango1.0-dev", "libcairo2-dev", "pkg-config"]
+    if system:
+        if not shutil.which("apt-get") or os.geteuid():
+            raise RuntimeError(f"この環境には自動で入れられません。次を入れてから、もう一度実行してください：{' '.join(system)}")
+        run("apt-get", "update", "-qq")
+        run("apt-get", "install", "-y", "-qq", "--no-install-recommends", *system)
+    if (MANIM_DIR / f"VERSION-{MANIM}").is_file():
+        return
+    shutil.rmtree(MANIM_DIR, ignore_errors=True)
+    run(sys.executable, "-m", "venv", MANIM_DIR)
+    run(MANIM_DIR / "bin/python", "-m", "pip", "install", "--quiet", "--disable-pip-version-check", f"manim=={MANIM}")
+    (MANIM_DIR / f"VERSION-{MANIM}").touch()  # 最後まで入ったときだけ置く
+
+
 def bundled_playwright():
     """用意されているブラウザーに合う Playwright の版。なければ None。"""
     folder = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
@@ -164,10 +194,13 @@ def missing_packages():
 def main():
     parser = argparse.ArgumentParser(description="教材づくりに使う道具をそろえる")
     parser.add_argument("--check", action="store_true", help="足りないものを示すだけで、何も入れない")
+    parser.add_argument("--manim", action="store_true", help="動画を作る Manim もそろえる")
     args = parser.parse_args()
 
     packages, fonts, icons, quarto = missing_packages(), missing_fonts(), missing_icons(), not quarto_ready()
     needed = ([f"Quarto {QUARTO}"] if quarto else []) + [f"書体 {name}" for name in fonts] + [f"アイコン {ICONS[name][0]}" for name in icons] + packages
+    manim = args.manim and not manim_ready()
+    needed += [f"Manim {MANIM}"] if manim else []
     if not needed:
         print("道具はそろっています")
         return
@@ -182,6 +215,7 @@ def main():
             if packages:  # 書体の取り出しに fontTools を使うので、先に入れる
                 run(sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--root-user-action=ignore", *packages)
             jobs += [pool.submit(install_font, name) for name in fonts]
+            jobs += [pool.submit(install_manim)] if manim else []
             for job in jobs:
                 job.result()
         if fonts and shutil.which("fc-cache"):
