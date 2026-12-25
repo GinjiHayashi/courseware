@@ -120,12 +120,18 @@ def value(text, key):
     return found[1].strip("\"'") if found else "不明"
 
 
-def progress(root, ref):
-    """ref にある計画の段階と、作りかけのユニットを1行にする。"""
-    parts = [f"計画 {value(git(root, 'show', f'{ref}:_plan/course.yml'), 'stage')}"]
-    for path in git(root, "ls-tree", "-r", "--name-only", ref, "lecture").splitlines():
+def progress(root, ref=None):
+    """計画の段階と、作りかけのユニットを1行にする。ref がなければ、コミットしていない変更も含む今の状態を読む。"""
+    if ref:
+        read = lambda path: git(root, "show", f"{ref}:{path}")
+        files = git(root, "ls-tree", "-r", "--name-only", ref, "lecture").splitlines()
+    else:
+        read = lambda path: (root / path).read_text(encoding="utf-8")
+        files = [p.relative_to(root).as_posix() for p in sorted(root.glob("lecture/*/_unit.yml"))]
+    parts = [f"計画 {value(read('_plan/course.yml'), 'stage')}"]
+    for path in files:
         if path.endswith("/_unit.yml"):
-            stage = value(git(root, "show", f"{ref}:{path}"), "stage")
+            stage = value(read(path), "stage")
             if stage != "done":
                 parts.append(f"作りかけ {path.split('/')[1]}（{stage}）")
     return "、".join(parts)
@@ -139,7 +145,7 @@ def show_git(root):
         if fetched.returncode:
             print(f"注意: GitHubの最新の状態を取れませんでした。{fetched.stderr.strip()[-200:]}")
     changed = git(root, "status", "--short")
-    print(f"ブランチ: {git(root, 'branch', '--show-current') or 'なし'}（{progress(root, 'HEAD')}）")
+    print(f"ブランチ: {git(root, 'branch', '--show-current') or 'なし'}（{progress(root)}）")
     print("未コミットの変更: " + ("なし" if not changed else "\n" + changed))
     if git(root, "rev-parse", "--verify", "-q", "origin/main"):
         behind, ahead = git(root, "rev-list", "--left-right", "--count", "origin/main...HEAD").split()

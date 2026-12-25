@@ -99,6 +99,11 @@ def missing(pattern, text, written, skip=lambda word: False):
     return list(dict.fromkeys(w for w in pattern.findall(text) if fold(w) not in written and not skip(w)))
 
 
+def filled(found, by_name):
+    """行で示した元の場所から、空行の番号を除く。空行を含めて書いても、分けて書いても同じとみなす。"""
+    return {name: numbers & set(by_name[name].parts) if by_name[name].kind == "L" else numbers for name, numbers in found.items()}
+
+
 def check(source, originals):
     must, look = [], []
     by_name = {o.name: o for o in originals}
@@ -126,7 +131,7 @@ def check(source, originals):
             must.append(f"{file}: 「{title.strip()}」の下に、元の場所がありません")
         if index and file not in index:
             must.append(f"index.md に {file} の行がありません")
-        elif index and places(index[file], originals)[0] != in_file:
+        elif index and filled(places(index[file], originals)[0], by_name) != filled(in_file, by_name):
             must.append(f"index.md の {file} の元の場所が、本文と合いません")
     must += [f"{file} がありません" for file in index if file not in files]
 
