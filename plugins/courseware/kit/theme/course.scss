@@ -213,6 +213,7 @@ main .kit-steps {
   .kit-steps-stage > img { width: 100%; max-width: 480px; height: auto; margin: 0 auto; }
   .kit-steps-text { margin: 0 1rem .75rem; padding: .6rem .9rem; border-radius: $kit-radius-inline; background: $kit-color-accent-soft; text-align: left; }
   .kit-steps-text > p { margin: 0; font-size: .9375rem; line-height: 1.7; }
+  .kit-steps-text code { padding: 0; background: none; }
   .kit-steps-controls { display: flex; align-items: center; gap: .4rem; padding: 0 1rem; }
   button {
     min-width: 2.5rem; height: 2.5rem; padding: 0 .6rem; border: 1px solid $kit-color-table-line; border-radius: $kit-radius-block;
