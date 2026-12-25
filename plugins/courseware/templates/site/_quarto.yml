@@ -2,7 +2,7 @@ project:
   type: website
   # ページにするもの。handson/ はページにしない。plan.qmd は計画の一覧で、サイドバーには載せない
   render: ["index.qmd", "glossary.qmd", "lecture/", "plan.qmd"]
-  resources: ["_kit/theme/fonts/**", "_kit/theme/katex/**"]
+  resources: ["_kit/theme/fonts/**", "_kit/theme/katex/**", "/lecture/*/assets/*"]
   pre-render:
     - python _kit/tools/build_theme.py
     - python _kit/tools/build_chapters.py
@@ -40,8 +40,8 @@ format:
       light: [cosmo, _kit/theme/course.scss, _kit/theme/tokens-light.scss]
       dark: [darkly, _kit/theme/course.scss, _kit/theme/tokens-dark.scss]
     css: _kit/theme/fonts/fonts.css
-    # コマ送りの図を動かす
-    include-after-body: _kit/theme/steps.html
+    # コマ送りの図と、動画を動かす
+    include-after-body: [_kit/theme/steps.html, _kit/theme/video.html]
     toc: true
     code-copy: true
     highlight-style:

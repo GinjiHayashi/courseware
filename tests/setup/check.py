@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as temp:
     icons = setup.ICON_DIR
     report(all(any((icons / path).glob("*.svg")) for path in ("tabler/icons/outline", "tabler/icons/filled", "logos/icons")),
            "アイコンの素材集が、説明どおりの場所にある")
+    report(setup.manim_ready(), "動画を作る Manim が入っている（--manim）")
+    setup.MANIM_DIR = setup.ROOT / "manim"
+    report(not setup.manim_ready(), "Manim がないことに気づく")
     setup.ICON_DIR = setup.ROOT / "icons"
     report(setup.missing_icons() == ["tabler", "logos"], "アイコンがないことに気づく")
 

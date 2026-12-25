@@ -3,6 +3,7 @@
 図を作る処理は持たない。図の原稿（_figures/<図ID>/<図ID>.py）を、作図役との約束どおりに実行するだけ。
   python <図ID>.py --mode light --out <フォルダ>   →  <フォルダ>/<図ID>-light.svg
   python <図ID>.py --mode dark  --out <フォルダ>   →  <フォルダ>/<図ID>-dark.svg
+動画の原稿（kit_scene を使うもの）は、render_video.py で書き出す。
 
 使い方（教材のルートで実行する）:
   python _kit/tools/pick_figure.py lecture/01-ip F1 b   … 案 b（_figures/F1/candidates/b/）で確定する
@@ -17,11 +18,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import render_video
 from check_figure import check, report
 
-OUTPUTS = ("-light.svg", "-dark.svg", ".png")
+OUTPUTS = (".svg", ".png", ".mp4", ".json")  # 案のフォルダにある、原稿ではないもの
 
 
 def main():
@@ -45,7 +48,17 @@ def main():
     # 先に一時フォルダへ書き出して検査する。通るまで、今の原稿と assets/ には触れない
     with tempfile.TemporaryDirectory() as tmp:
         outputs = []
-        for mode in ("light", "dark"):
+        if render_video.is_video(script):
+            with ThreadPoolExecutor() as pool:
+                made = list(pool.map(lambda mode: render_video.render(script, folder / "brief.md", args.figure, mode, Path(tmp)), ("light", "dark")))
+            for mode, (problems, text, _) in zip(("light", "dark"), made):
+                print(f"{args.figure}-{mode}.mp4: {'必ず直すところがあります' if problems else '合格'}（{text}）")
+                print("".join(f"  - {line}\n" for line in problems), end="")
+                if problems:
+                    sys.exit("検査に通らなかったため、確定していません。原稿を直してから、もう一度実行してください")
+                outputs += [Path(tmp) / f"{args.figure}-{mode}.{kind}" for kind in ("mp4", "png")]
+            outputs.append(Path(tmp) / f"{args.figure}.json")
+        for mode in ("light", "dark") if not outputs else ():
             result = subprocess.run([sys.executable, "-B", str(script), "--mode", mode, "--out", tmp],
                                     capture_output=True, text=True)
             output = Path(tmp) / f"{args.figure}-{mode}.svg"
@@ -53,7 +66,7 @@ def main():
                 print(result.stdout + result.stderr)
                 sys.exit(f"{script} を --mode {mode} で実行しても {output.name} ができませんでした。原稿を直してください")
             outputs.append(output)
-        if report(check(outputs)):
+        if not render_video.is_video(script) and report(check(outputs)):
             sys.exit("検査に通らなかったため、確定していません。原稿を直してから、もう一度実行してください")
         assets = args.unit / "assets"
         assets.mkdir(exist_ok=True)
@@ -63,7 +76,7 @@ def main():
 
     if args.candidate:
         for path in chosen.iterdir():
-            if path.is_file() and not path.name.endswith(OUTPUTS):
+            if path.is_file() and not (path.name.startswith(args.figure) and path.name.endswith(OUTPUTS)):
                 shutil.copy2(path, folder / path.name)
                 print(f"写した: {path} → {folder / path.name}")
         # アイコンは、選ばれた案が使うものだけにする
