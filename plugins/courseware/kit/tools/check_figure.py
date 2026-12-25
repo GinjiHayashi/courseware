@@ -13,6 +13,11 @@
 - 構成図（diagram）
   - 文字やアイコンと、それを囲む箱の枠（左右8px・上下6px）
   - 複数行の文字の行間（文字の1.25倍以上）
+- コマ送り（ルートに data-steps がある図）
+  - data-steps（コマの説明）と、部品の data-step、data-case の書き方
+  - 何もしないで開いたときに、最後のコマが見えるか。どのコマも、前のコマから変わっているか
+  - 幅は480px以下、文字は14px以上（スマートフォンでも読めるようにするため）
+  - ほかの項目は、すべてのコマで測る
 - グラフ（chart）
   - 種類の違う系列の色を2つ以上使っているとき、3種類の色覚（P型、D型、T型）でも見分けられるか
     どの2色の組でも、色の差（CIE76 の ΔE）が20以上
@@ -24,10 +29,12 @@
        python _kit/tools/check_figure.py --palette   （グラフの系列の色そのものの見分けやすさだけを示す）
 満たさないものが1つでもあれば、終了コード1を返す。
 --shot を付けると、ページと同じ幅で表示した図を画像（PNG）で保存する。フォルダを省くと一時フォルダに保存する。
+コマ送りの図は、すべてのコマを説明と並べた1枚にする。
 """
 
 import argparse
 import base64
+import html
 import io
 import itertools
 import json
@@ -43,6 +50,9 @@ PAD_X, PAD_Y = 8, 6
 EDGE = 20
 LINE_HEIGHT = 1.25
 MIN_DELTA = 20
+STEPS_WIDTH = 480
+STEPS_FONT_MIN = 14
+STEPS_MAX = 20
 BACKGROUND = {"light": "#ffffff", "dark": "#222222"}
 
 # 色覚のシミュレーション（Machado ほか 2009、程度 1.0）。線形RGBにかける
@@ -77,7 +87,7 @@ MEASURE = r"""
     top: Math.min(...drawn.map(r => r.top)) - frame.top, bottom: frame.bottom - Math.max(...drawn.map(r => r.bottom))};
 
   // 文字の大きさと書体
-  const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('defs'));
+  const texts = [...svg.querySelectorAll('text')].filter(t => t.textContent.trim() && !t.closest('defs') && t.getBoundingClientRect().width);
   for (const t of texts) {
     const style = getComputedStyle(t);
     out.texts.push({text: short(t.textContent), content: t.textContent, size: parseFloat(style.fontSize) * scale,
@@ -104,6 +114,7 @@ MEASURE = r"""
   for (const o of boxes) { o.items = []; o.children = boxes.filter(i => i !== o && inside(i.box, o.box) && !inside(o.box, i.box)); }
   for (const el of [...texts, ...svg.querySelectorAll('image')]) {
     const r = el.getBoundingClientRect();
+    if (!r.width) continue; // ほかのコマの部品
     const o = owner(r);
     if (o) o.items.push({el, r});
   }
@@ -127,6 +138,7 @@ MEASURE = r"""
     const spans = [...t.querySelectorAll('tspan')].filter(s => s.hasAttribute('y') || s.hasAttribute('dy'));
     for (const el of spans.length ? spans : [t]) {
       const r = el.getBoundingClientRect();
+      if (!r.width) continue;
       lines.push({el, r, size: parseFloat(getComputedStyle(el).fontSize) * scale, o: owner(r)});
     }
   }
@@ -233,7 +245,9 @@ def static_problems(svg, mode, palette):
         if not value or not re.fullmatch(r"[\d.]+(px)?", value.group(1)):
             found.append(f"ルートの <svg> の {name} を px の数で書いてください（今は {value.group(1) if value else 'なし'}）")
     width = re.search(r'\swidth="([\d.]+)', root)
-    if width and float(width.group(1)) > WIDTH + 0.5:
+    if width and "data-steps=" in root and float(width.group(1)) > STEPS_WIDTH + 0.5:
+        found.append(f"コマ送りの図の幅が {float(width.group(1)):.0f}px あります（{STEPS_WIDTH}px以下）")
+    elif width and float(width.group(1)) > WIDTH + 0.5:
         found.append(f"図の幅が {float(width.group(1)):.0f}px あり、表示幅 {WIDTH}px より広いため縮小されます")
     outside = re.findall(r"(?:href|src)\s*=\s*[\"'](?!data:|#)([^\"']+)|url\(\s*[\"']?(?!data:|#)([^)\"']+)", svg)
     for ref in sorted({a or b for a, b in outside} - {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}):
@@ -254,7 +268,7 @@ def static_problems(svg, mode, palette):
     return kind, found
 
 
-def measured_problems(r, embedded):
+def measured_problems(r, embedded, smallest=FONT_MIN):
     found = []
     if r["width"] > r["room"] + 1:
         found.append(f"図が表示幅からはみ出しています（図 {r['width']:.0f}px、表示幅 {r['room']}px）")
@@ -269,8 +283,8 @@ def measured_problems(r, embedded):
     families = {name for name, _ in embedded}
     missing = {}
     for t in r["texts"]:
-        if t["size"] < FONT_MIN - 0.05:
-            found.append(f"文字が小さすぎます: 「{t['text']}」{t['size']:.1f}px（{FONT_MIN}px以上）")
+        if t["size"] < smallest - 0.05:
+            found.append(f"文字が小さすぎます: 「{t['text']}」{t['size']:.1f}px（{smallest}px以上）")
         elif t["size"] > FONT_MAX + 0.05:
             found.append(f"文字が大きすぎます: 「{t['text']}」{t['size']:.1f}px（{FONT_MAX}px以下）")
         if t["family"] not in families:
@@ -292,6 +306,73 @@ def measured_problems(r, embedded):
         if line["ratio"] < LINE_HEIGHT - 0.01:
             found.append(f"行間が狭い: 「{line['text']}」{line['ratio']:.2f}倍（文字の{LINE_HEIGHT}倍以上）")
     return found
+
+
+def step_player():
+    """コマの読み方と見せ方。ページで動かすもの（steps.html）と同じ処理を使う。"""
+    source = (KIT / "theme/steps.html").read_text(encoding="utf-8")
+    return re.search(r"window\.kitSteps = \{.*?\n\};", source, re.S).group(0)
+
+
+def step_problems(page):
+    """コマ送りの約束を調べ、(コマの一覧, 直すところ) を返す。コマは {name, n, words}。"""
+    page.evaluate(step_player())
+    try:
+        cases = page.evaluate("kitSteps.read(document.querySelector('#w > svg'))")
+    except Exception:  # noqa: BLE001  JSONとして読めないとき
+        cases = None
+    if (not isinstance(cases, dict) or not cases
+            or not all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() for w in v) for v in cases.values())):
+        return [], ['data-steps は、コマの説明を順に並べたJSONの配列か、{"場合の名前": [説明, …]} にしてください']
+    found = []
+    for name, words in cases.items():
+        if not 2 <= len(words) <= STEPS_MAX:
+            found.append(f"コマの数が {len(words)} です{f'（{name}）' if name else ''}。2〜{STEPS_MAX}にしてください")
+    longest = max(len(words) for words in cases.values())
+    used = page.evaluate("[...document.querySelectorAll('#w > svg [data-step], #w > svg [data-case]')]"
+                         ".map(e => [e.getAttribute('data-step'), e.getAttribute('data-case')])")
+    for step, case in used:
+        match = re.fullmatch(r"([1-9]\d*)(?:(-)([1-9]\d*)?)?", step or "1-")
+        if not match or int(match[1]) > longest or (match[3] and not int(match[1]) <= int(match[3]) <= longest):
+            found.append(f'data-step="{step}" は、「2」「2-4」「2-」の形で、コマの数（{longest}）までの番号にしてください')
+        if case is not None and case not in cases:
+            found.append(f'data-case="{case}" が、data-steps の場合の名前にありません')
+    if found:
+        return [], sorted(set(found))
+    # 見えている部品の並びで、コマどうしを比べる
+    seen = """() => [...document.querySelectorAll('#w > svg [data-step], #w > svg [data-case]')]
+      .map(e => e.closest('[display="none"]') ? '0' : '1').join('')"""
+    start = page.evaluate(seen)
+    frames = [{"name": name, "n": n, "words": text} for name, words in cases.items() for n, text in enumerate(words, 1)]
+    before = None
+    for frame in frames:
+        page.evaluate("f => kitSteps.show(document.querySelector('#w > svg'), f.name, f.n)", frame)
+        now = page.evaluate(seen)
+        if frame["n"] > 1 and now == before:
+            found.append(f"{place(frame)} が、前のコマと同じです。変わる部品に data-step を付けてください")
+        before = now
+        if frame["name"] == next(iter(cases)) and frame["n"] == len(cases[frame["name"]]) and now != start:
+            found.append('何もしないで開くと、最後のコマになりません。最後のコマで見えない部品に display="none" を付けてください')
+    return frames, found
+
+
+def place(frame):
+    return f"コマ{frame['n']}" + (f"（{frame['name']}）" if frame["name"] else "")
+
+
+def sheet(page, frames, background):
+    """すべてのコマを、説明と並べて表示する。"""
+    cells = []
+    for frame in frames:
+        svg = page.evaluate("f => { const s = document.querySelector('#w > svg'); kitSteps.show(s, f.name, f.n);"
+                            " return new XMLSerializer().serializeToString(s); }", frame)
+        data = base64.b64encode(svg.encode("utf-8")).decode()
+        cells.append(f'<div><p><b>{html.escape(place(frame))}</b>　{html.escape(frame["words"]).replace("`", "")}</p>'
+                     f'<img src="data:image/svg+xml;base64,{data}"></div>')
+    ink = "#212529" if background == BACKGROUND["light"] else "#dee2e6"
+    return (f'<body style="margin:20px;background:{background};color:{ink};font:15px/1.6 \'Noto Sans JP\'">'
+            f'<div id="w" style="width:{STEPS_WIDTH * 2 + 24}px;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:end">'
+            f'{"".join(cells)}</div><style>p{{margin:0 0 8px}}img{{max-width:100%;display:block;outline:1px solid #8886}}</style></body>')
 
 
 def summary(kind, r):
@@ -326,22 +407,42 @@ def check(paths, shot=None):
             if not page.query_selector("#w > svg"):
                 results[path] = (kind, "", found + ["SVGとして読めませんでした"], None)
                 continue
-            measured = page.evaluate(MEASURE)
-            found += measured_problems(measured, faces(svg))
+            frames = []
+            if page.evaluate("document.querySelector('#w > svg').hasAttribute('data-steps')"):
+                frames, problems = step_problems(page)
+                found += problems
+            if frames:
+                where = {}  # 同じ指摘は、出たコマをまとめて1行にする
+                for frame in frames:
+                    page.evaluate("f => kitSteps.show(document.querySelector('#w > svg'), f.name, f.n)", frame)
+                    measured = page.evaluate(MEASURE)
+                    for line in measured_problems(measured, faces(svg), STEPS_FONT_MIN):
+                        where.setdefault(line, {})[place(frame)] = True
+                found += [f"{'、'.join(list(places)[:3])}{f' など{len(places)}コマ' if len(places) > 3 else ''}: {line}"
+                          for line, places in where.items()]
+            else:
+                measured = page.evaluate(MEASURE)
+                found += measured_problems(measured, faces(svg))
+            text = summary(kind, measured) + (f"、コマ送り {len(frames)}コマ" if frames else "")
             image = None
             if shot:
                 # ページと同じく画像（<img>）として表示して撮る
                 data = base64.b64encode(svg.encode("utf-8")).decode()
-                page.set_content(f'<body style="margin:20px;background:{BACKGROUND[mode]}"><div id="w" style="width:{WIDTH}px">'
-                                 f'<img src="data:image/svg+xml;base64,{data}" style="max-width:100%;display:block"></div></body>')
-                page.wait_for_function("document.querySelector('#w img').complete")
+                if frames:
+                    page.set_viewport_size({"width": STEPS_WIDTH * 2 + 64, "height": 900})
+                    page.set_content(sheet(page, frames, BACKGROUND[mode]))
+                else:
+                    page.set_content(f'<body style="margin:20px;background:{BACKGROUND[mode]}"><div id="w" style="width:{WIDTH}px">'
+                                     f'<img src="data:image/svg+xml;base64,{data}" style="max-width:100%;display:block"></div></body>')
+                page.wait_for_function("[...document.querySelectorAll('#w img')].every(i => i.complete)")
                 page.wait_for_timeout(200)
                 if not page.evaluate("document.querySelector('#w img').naturalWidth"):
                     found.append("画像として開けませんでした。SVGの書き方を確かめてください")
                 shot.mkdir(parents=True, exist_ok=True)
                 image = shot.resolve() / f"{path.stem}.png"
                 page.locator("#w").screenshot(path=str(image))
-            results[path] = (kind, summary(kind, measured), found, image)
+                page.set_viewport_size({"width": WIDTH + 40, "height": 900})
+            results[path] = (kind, text, found, image)
         browser.close()
     return results
 

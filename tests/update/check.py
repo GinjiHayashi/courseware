@@ -70,6 +70,7 @@ def old_course(work):
     replace(work / ".gitignore", "/_export/\n", "")
     replace(work / ".gitignore", "# 図の案。図が確定したら消す\n**/_figures/*/candidates/\n\n", "")
     replace(work / "_quarto.yml", '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n', "")
+    replace(work / "_quarto.yml", "    # コマ送りの図を動かす\n    include-after-body: _kit/theme/steps.html\n", "")
     replace(work / "glossary.qmd", "filters: [_kit/theme/term-pages.lua]\n", "")
     (work / "_kit/tools/build_plan.py").unlink()
     (work / "_kit/VERSION").write_text("0.5.0\n", encoding="utf-8")
@@ -103,7 +104,7 @@ def main():
         code, log = run(work, sys.executable, str(SCRIPT), "--check")
         report(code == 0 and f"教材 0.5.0、プラグイン {VERSION}" in log, "版の違いを示す", log)
         for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典",
-                      ".devcontainer/（使わなくなった", "/library/ を /library にする", "crossref", "requirements.txt（",
+                      ".devcontainer/（使わなくなった", "/library/ を /library にする", "crossref", "steps.html", "requirements.txt（",
                       ".gitignore に /_kit/palette.json", "glossary.qmd に、用語が登場するページの一覧", ".gitignore に **/_figures/*/candidates/",
                       "描き直しが要る図: lecture/01-ip/_figures/F1/F1.d2 は D2 の原稿",
                       "描き直しが要る図: lecture/01-ip/_figures/F2/F2.py は --mode と --out を受け取りません"):
@@ -119,6 +120,7 @@ def main():
         quarto = (work / "_quarto.yml").read_text(encoding="utf-8")
         report('"lecture/", "plan.qmd"]' in quarto and "    - python _kit/tools/build_plan.py\n" in quarto, "_quarto.yml に足す")
         report(quarto.count("crossref:") == 1 and '  title-delim: "　"' in quarto, "_quarto.yml に図の区切りを足す")
+        report(quarto.count("include-after-body: _kit/theme/steps.html") == 1, "_quarto.yml に、コマ送りの図の部品を足す")
         ignored = (work / ".gitignore").read_text(encoding="utf-8").split()
         report(all(line in ignored for line in ("/plan.qmd", "/_kit/palette.json", "**/_figures/*/candidates/", "/library")) and "/library/" not in ignored,
                ".gitignore に足す", ignored)

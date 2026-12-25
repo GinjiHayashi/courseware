@@ -1,10 +1,10 @@
 ---
 name: figure-static
-description: 静的な図（構成図とグラフ）の作り方。指示書の読み方、作図役との約束（原稿のスクリプト、色、書体）、検査、3案の作り方、報告の形。作図役が指示書から図を作るとき、指摘を受けて案を作るときに読む。
+description: 静的な図（構成図とグラフ）とコマ送りの図の作り方。指示書の読み方、作図役との約束（原稿のスクリプト、色、書体）、検査、3案の作り方、報告の形。作図役が指示書から図を作るとき、指摘を受けて案を作るときに読む。
 user-invocable: false
 ---
 
-# 静的な図の作り方
+# 図の作り方
 
 指示書（`_figures/<図ID>/brief.md`）から、ページに置くSVGを作ります。決まった図の型も、作図のプログラムもありません。その内容がいちばんよく伝わる見せ方を毎回考え、図ごとに Python のスクリプトを書いて実行し、SVGを作ります。Matplotlib で描いても、SVGの文字列を組み立てても、座標を計算してもかまいません。守るのは、指示書の「必ず含める情報」、下の「約束」、読みやすさの下限だけです。
 
@@ -12,6 +12,7 @@ user-invocable: false
 | --- | --- |
 | 構成図（計算やデータによらない図のすべて） | [構成図の描き方](${CLAUDE_SKILL_DIR}/references/diagram.md) |
 | グラフ（計算やデータから作る図） | [グラフの描き方](${CLAUDE_SKILL_DIR}/references/chart.md) |
+| コマ送り（指示書の種類がコマ送りの図） | [コマ送りの描き方](${CLAUDE_SKILL_DIR}/references/steps.md)と、構成図の描き方 |
 
 ## 見せ方の考え方
 
@@ -32,8 +33,8 @@ user-invocable: false
 | 実行の形 | 教材のルートで `python <原稿> --mode light --out <フォルダ>` と実行すると `<フォルダ>/F1-light.svg` を、`--mode dark` なら `F1-dark.svg` を書き出す。ほかの引数は取らない |
 | 色 | `_kit/palette.json` の `<mode>.diagram`（構成図）か `<mode>.chart`（グラフ）の値だけを使う。なければ `python _kit/tools/build_theme.py` で作る。ライトとダークで、同じ名前の色を使う |
 | 文字 | `<text>` のまま残す（図形にしない）。使った文字だけの書体を `@font-face` に `data:` で埋め込む。書体は `/usr/local/share/fonts/courseware/` の Noto Sans JP（標準と太字）と Roboto Mono。書体の一部を取り出すには fontTools（`fontTools.subset`）を使える。`TTFont(..., recalcTimestamp=False)` で開くと、保存の日時が変わらない |
-| 文字の大きさ | 12〜24px。本文にあたる文字は15px前後（グラフは14px） |
-| ルートの `<svg>` | `data-kind="diagram"` か `data-kind="chart"` を書く。`width` と `height` は px の数で、`viewBox` と同じにする。幅は760px以下 |
+| 文字の大きさ | 12〜24px。本文にあたる文字は15px前後（グラフは14px）。コマ送りは14px以上 |
+| ルートの `<svg>` | `data-kind="diagram"` か `data-kind="chart"` を書く。`width` と `height` は px の数で、`viewBox` と同じにする。幅は760px以下（コマ送りは480px以下） |
 | 図の端の余白 | 図の端と、いちばん外側の箱、文字、線の間を、四辺とも20px以上あける。ページに置いたときや、図だけを開いたときに、窮屈に見えないようにするため。余白は幅760pxの中に含める |
 | 外のファイル | 読み込まない。画像は `data:` で、アイコンは `data:` か `<path>` のまま、中に取り込む |
 | アイコン | 使うものだけを、原稿と同じフォルダの `icons/` に写し、`Path(__file__).parent` から読む。選び方は「構成図の描き方」にある |

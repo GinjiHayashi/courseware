@@ -1,0 +1,145 @@
+<script>
+// コマ送りの図。::: {#fig-f2 .steps} の中のSVGを読み、1コマずつ見せる操作バーを付ける。
+// SVGの約束は、スキル figure-static の「コマ送りの描き方」にある。動かない画面では、最後のコマの静的な図として見える。
+window.kitSteps = {
+  // ルートの data-steps を {場合の名前: [コマの説明, …]} にそろえる
+  read: function (svg) {
+    var value = JSON.parse(svg.getAttribute('data-steps'));
+    return Array.isArray(value) ? { '': value } : value;
+  },
+  // 場合 name の n 番目（1から）のコマだけを見せる。data-step は「2」「2-4」「2-」のどれか
+  show: function (svg, name, n) {
+    svg.querySelectorAll('[data-step], [data-case]').forEach(function (el) {
+      var step = el.getAttribute('data-step'), only = el.getAttribute('data-case'), range = (step || '1-').split('-');
+      var from = Number(range[0]), to = range.length === 1 ? from : Number(range[1] || Infinity);
+      if ((only === null || only === name) && n >= from && n <= to) el.removeAttribute('display');
+      else el.setAttribute('display', 'none');
+    });
+  }
+};
+
+document.querySelectorAll('.steps').forEach(async function (box) {
+  var images = [...box.querySelectorAll('img.light-content, img.dark-content')];
+  if (!images.length) return;
+  var svgs;
+  try {
+    svgs = await Promise.all(images.map(async function (image) {
+      var answer = await fetch(image.src);
+      if (!answer.ok) throw new Error(image.src);
+      return new DOMParser().parseFromString(await answer.text(), 'image/svg+xml').documentElement;
+    }));
+  } catch (error) { return; } // 読めない画面では、静的な図のままにする
+  var cases = kitSteps.read(svgs[0]), names = Object.keys(cases);
+  var name = names[0], now = 1, timer = null;
+
+  var make = function (tag, className, parent) {
+    var el = document.createElement(tag);
+    el.className = className;
+    if (parent) parent.append(el);
+    return el;
+  };
+  var player = make('div', 'kit-steps');
+  player.setAttribute('role', 'group');
+  player.setAttribute('aria-label', 'コマ送りの図');
+  var bar = make('div', 'kit-steps-bar', player);
+  if (names.length > 1) {
+    var choose = make('div', 'kit-steps-cases', player);
+    names.forEach(function (each) {
+      var button = make('button', '', choose);
+      button.type = 'button';
+      button.textContent = each;
+      button.addEventListener('click', function () { stop(); name = each; now = 1; build(); });
+    });
+  }
+  var stage = make('div', 'kit-steps-stage', player), text = make('div', 'kit-steps-text', player);
+  var controls = make('div', 'kit-steps-controls', player);
+  var button = function (icon, label, act) {
+    var el = make('button', '', controls);
+    el.type = 'button';
+    el.addEventListener('click', act);
+    face(el, icon, label);
+    return el;
+  };
+  var face = function (el, icon, label) {
+    el.innerHTML = '<i class="bi bi-' + icon + '" aria-hidden="true"></i>';
+    el.title = label;
+    el.setAttribute('aria-label', label);
+  };
+  var first = button('skip-start-fill', '最初へ', function () { stop(); go(1); });
+  var back = button('chevron-left', '前へ', function () { stop(); go(now - 1); });
+  var play = button('play-fill', '再生', function () {
+    if (timer) return stop();
+    go(now === cases[name].length ? 1 : now + 1);
+    wait();
+  });
+  play.classList.add('kit-steps-play');
+  var next = button('chevron-right', '次へ', function () { stop(); go(now + 1); });
+  var slider = make('input', '', controls);
+  slider.type = 'range';
+  slider.min = 1;
+  slider.setAttribute('aria-label', 'コマの位置');
+  slider.addEventListener('input', function () { stop(); go(Number(slider.value)); });
+  var count = make('span', 'kit-steps-count', controls);
+
+  // 読む時間に合わせて、説明の長いコマほど長く見せる
+  function wait() {
+    if (now === cases[name].length) return stop();
+    face(play, 'pause-fill', '一時停止');
+    timer = setTimeout(function () { go(now + 1); wait(); }, Math.max(2000, 800 + cases[name][now - 1].length * 90));
+  }
+  function stop() {
+    clearTimeout(timer);
+    timer = null;
+    face(play, 'play-fill', '再生');
+  }
+  function go(n) {
+    now = Math.min(cases[name].length, Math.max(1, n));
+    [bar, text].forEach(function (list) {
+      [...list.children].forEach(function (el, i) {
+        el.classList.toggle('on', list === bar ? i < now : i === now - 1);
+      });
+    });
+    stage.querySelectorAll('img').forEach(function (el) { el.classList.toggle('on', Number(el.dataset.n) === now); });
+    slider.value = now;
+    slider.setAttribute('aria-valuetext', now + '：' + cases[name][now - 1].replaceAll('`', ''));
+    count.textContent = now + ' / ' + cases[name].length;
+    // 押していたボタンが無効になると、キーボードの位置が失われるので、隣に移す
+    var held = document.activeElement;
+    first.disabled = back.disabled = now === 1;
+    next.disabled = now === cases[name].length;
+    if (held && held.disabled && player.contains(held)) play.focus();
+  }
+  // コマごとの画像と説明を重ねて置く。大きさがいつも同じになり、送っても下の文章が動かない
+  function build() {
+    var texts = cases[name];
+    [bar, stage, text].forEach(function (el) { el.replaceChildren(); });
+    if (choose) [...choose.children].forEach(function (el, i) { el.setAttribute('aria-pressed', names[i] === name); });
+    texts.forEach(function (words, i) {
+      make('span', '', bar);
+      var line = make('p', '', text);
+      words.split('`').forEach(function (part, k) { if (k % 2) make('code', '', line).textContent = part; else line.append(part); });
+      svgs.forEach(function (svg, k) {
+        var copy = svg.cloneNode(true);
+        kitSteps.show(copy, name, i + 1);
+        var image = make('img', images[k].classList.contains('dark-content') ? 'dark-content' : 'light-content', stage);
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+        image.alt = words.replaceAll('`', '');
+        image.dataset.n = i + 1;
+      });
+    });
+    slider.max = texts.length;
+    go(now);
+  }
+  player.addEventListener('keydown', function (event) {
+    if (event.target === slider || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    event.preventDefault();
+    stop();
+    go(now + (event.key === 'ArrowRight' ? 1 : -1));
+  });
+  text.setAttribute('aria-live', 'polite');
+  build();
+  var old = images.map(function (image) { return image.closest('p') || image.closest('a') || image; });
+  old[0].before(player);
+  old.forEach(function (el) { el.remove(); });
+});
+</script>

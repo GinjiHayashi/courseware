@@ -54,6 +54,13 @@ def settings(apply):
         block = '# 図の番号と説明の区切り（「図 1　説明」）\ncrossref:\n  title-delim: "　"\n\n'
         anchor = re.search(r"^(# 表紙に載せる.*\n)?chapter-descriptions:", text, re.M)
         text = text[:anchor.start()] + block + text[anchor.start():] if anchor else text.rstrip("\n") + "\n\n" + block
+    if "steps.html" not in text:
+        css = re.search(r"^(\s+)css: _kit/theme/fonts/fonts\.css\n", text, re.M)
+        if css and not re.search(r"^\s+include-after-body:", text, re.M):
+            changes.append("_quarto.yml に、コマ送りの図を動かす部品（steps.html）を足す")
+            text = text[:css.end()] + f"{css[1]}# コマ送りの図を動かす\n{css[1]}include-after-body: _kit/theme/steps.html\n" + text[css.end():]
+        else:
+            changes.append("_quarto.yml の format.html に、include-after-body: _kit/theme/steps.html を手で足してください")
     ignore = ROOT / ".gitignore"
     ignored = ignore.read_text(encoding="utf-8") if ignore.exists() else ""
     if "/plan.qmd" not in ignored.split():

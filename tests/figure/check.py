@@ -169,6 +169,39 @@ def check_samples(work, shots):
     return out
 
 
+def check_steps(work, out, shots):
+    """試作の畳み込みをコマ送りの部品で作り直した図と、その崩した形を調べる。"""
+    print("\nコマ送りの図")
+    for mode in ("light", "dark"):
+        r = run(FIGURES / "convolution.py", "--mode", mode, "--out", out, cwd=work)
+        report(r.returncode == 0, f"畳み込みの図の{mode}を書き出せる", r.stderr)
+    files = [out / f"convolution-{mode}.svg" for mode in ("light", "dark")]
+    r = run(work / "_kit/tools/check_figure.py", *files, "--shot", shots, cwd=work)
+    report(r.returncode == 0 and r.stdout.count("コマ送り 29コマ") == 2, "3つの場合の29コマが、すべて検査に合格する", r.stdout + r.stderr)
+    shot = shots / "convolution-light.png"
+    size = struct.unpack(">II", shot.read_bytes()[16:24]) if shot.exists() else (0, 0)
+    report(size[0] > 900 and size[1] > 4000, "--shot の画像に、すべてのコマが並ぶ", size)
+
+    source = files[0].read_text(encoding="utf-8")
+    edits = {
+        "説明がJSONでない": (lambda s: re.sub(r"data-steps='[^']*'", 'data-steps="あ"', s), "data-steps は、コマの説明を"),
+        "番号が多い": (lambda s: s.replace('data-step="16"', 'data-step="99"'), 'data-step="99" は'),
+        "知らない場合": (lambda s: s.replace('data-case="ストライド2"', 'data-case="別"', 1), 'data-case="別" が'),
+        "同じコマ": (lambda s: re.sub(r' data-step="\d+-?"', "", s), "前のコマと同じです"),
+        "最初に見えるコマ": (lambda s: s.replace(' display="none"', "", 1), "最後のコマになりません"),
+        "小さい文字のコマ": (lambda s: s.replace('font-size="14"', 'font-size="13"', 1), "14px以上"),
+        "広い幅": (lambda s: s.replace('width="474"', 'width="600"', 1), "480px以下"),
+    }
+    bad = work / "bad-steps"
+    bad.mkdir()
+    for label, (edit, message) in edits.items():
+        changed = edit(source)
+        path = bad / f"{label}-light.svg"
+        path.write_text(changed, encoding="utf-8")
+        r = run(work / "_kit/tools/check_figure.py", path, cwd=work)
+        report(changed != source and r.returncode == 1 and message in r.stdout, f"{label}が検査で落ちる（{message}）", (r.stdout + r.stderr)[:600])
+
+
 def small(work, name, build):
     """小さな構成図を作って保存し、パスを返す。"""
     from common import Canvas, palette as colors
@@ -313,6 +346,7 @@ def main():
         work = course(tmp)
         shots = args.out.resolve() if args.out else tmp / "shots"
         out = check_samples(work, shots)
+        check_steps(work, out, shots)
         check_broken(work, out)
         check_pick(work)
         os.chdir(ROOT)

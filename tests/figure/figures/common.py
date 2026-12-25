@@ -10,7 +10,7 @@ import io
 import json
 import sys
 from pathlib import Path
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -84,9 +84,11 @@ class Canvas:
         self.add(f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
                  f'text-anchor="{anchor}">{escape(value)}</text>')
 
-    def save(self, path, w, h):
+    def save(self, path, w, h, steps=None):
+        """steps（コマの説明）を渡すと、コマ送りの図になる。"""
         style = f"<style>{faces(self.chars)} text{{font-family:'{FAMILY}'}}</style>"
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" data-kind="{self.kind}" width="{w}" height="{h}" '
+        extra = f" data-steps={quoteattr(json.dumps(steps, ensure_ascii=False))}" if steps else ""
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" data-kind="{self.kind}"{extra} width="{w}" height="{h}" '
                f'viewBox="0 0 {w} {h}">{style}' + "".join(self.items) + "</svg>\n")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(svg, encoding="utf-8")
