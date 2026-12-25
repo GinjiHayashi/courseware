@@ -46,7 +46,7 @@ def unit(work, name, title, stage, text):
     folder = work / "lecture" / name
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.qmd").write_text(PAGE.replace("本文の文", text).replace('"イメージ"', f'"{title}"'), encoding="utf-8")
-    (folder / "_unit.yml").write_text(f"id: {name}\ntitle: {title}\nstage: {stage}\nfigures: []\nhandson: []\n", encoding="utf-8")
+    (folder / "_unit.yml").write_text(f"id: {name}\ntitle: {title}\nstage: {stage}\nfigures: []\n", encoding="utf-8")
 
 
 def export(work, kind):

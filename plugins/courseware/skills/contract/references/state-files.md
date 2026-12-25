@@ -32,10 +32,9 @@ figures:
   - { id: F1, type: svg, status: approved, section: 問い合わせの流れ }
   - { id: F2, type: js, status: draft, section: キャッシュの働き, data: F2/data.json }
   - { id: F3, type: manim, status: todo, section: キャッシュの働き, data: F2/data.json }
-handson: [dig-trace]
 ```
 
-項目は5つとも必須です。図や演習がないときは `[]` と書きます。
+項目は4つとも必須です。図がないときは `[]` と書きます。
 
 | 項目 | 書くこと |
 | --- | --- |
@@ -43,14 +42,12 @@ handson: [dig-trace]
 | `title` | ページのタイトル |
 | `stage` | 下の表の段階 |
 | `figures` | このページの図の一覧 |
-| `handson` | このページで使う演習。`handson/` のフォルダ名 |
 
 | `stage` | 段階 |
 | --- | --- |
 | `outline` | 構成 |
 | `draft` | 本文 |
 | `figures` | 図解 |
-| `handson` | ハンズオン |
 | `review` | 検査 |
 | `done` | 完了 |
 
@@ -85,7 +82,7 @@ handson: [dig-trace]
 
 ## 検査の時期
 
-まだ作っていないものを誤りにしないよう、次の5つは途中の段階から検査します。
+まだ作っていないものを誤りにしないよう、次の4つは途中の段階から検査します。
 
 | 検査 | 始まる `stage` |
 | --- | --- |
@@ -93,4 +90,3 @@ handson: [dig-trace]
 | `_notes/outline.md` があり、必ず入れる素材がすべて節にある | `draft`（表に行があれば `outline` から） |
 | 構成の節がすべて `index.qmd` の見出しにある | `figures` |
 | `section` が `index.qmd` の見出しにある | `figures` |
-| 演習のフォルダが `handson/` にある | `review` |

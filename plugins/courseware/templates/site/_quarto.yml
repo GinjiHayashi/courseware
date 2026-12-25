@@ -1,6 +1,6 @@
 project:
   type: website
-  # ページにするもの。handson/ はページにしない。plan.qmd は計画の一覧で、サイドバーには載せない
+  # ページにするもの。plan.qmd は計画の一覧で、サイドバーには載せない
   render: ["index.qmd", "glossary.qmd", "lecture/", "plan.qmd"]
   resources: ["_kit/theme/fonts/**", "_kit/theme/katex/**", "/lecture/*/assets/*"]
   pre-render:

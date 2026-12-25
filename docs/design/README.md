@@ -14,7 +14,6 @@
 | [変更の流れ](04-change-flow.md) |
 | [図解の使い方](05-figures.md) |
 | [ページの書き方](06-page-writing.md) |
-| [ハンズオン](07-handson.md) |
 | [スキルの構成](08-skills.md) |
 | [サブエージェントの構成](09-subagents.md) |
 | [オーケストレーション](10-orchestration.md) |

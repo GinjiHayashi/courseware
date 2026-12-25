@@ -55,7 +55,6 @@ gh api -X PUT repos/<所有者>/<リポジトリ>/pulls/<番号>/merge -f merge_
 | `plan:` | 教材の計画 |
 | `content:` | 本文、用語集、表紙 |
 | `figure:` | 図、動画 |
-| `handson:` | 演習 |
 | `review:` | 検査の指摘への対応 |
 | `kit:` | キットの更新 |
 

@@ -35,7 +35,7 @@ def prepare(cwd, files, *args):
 def unit(root, stage):
     folder = root / "lecture/01-image"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "_unit.yml").write_text(f"id: 01-image\ntitle: イメージ\nstage: {stage}\nfigures: []\nhandson: []\n", encoding="utf-8")
+    (folder / "_unit.yml").write_text(f"id: 01-image\ntitle: イメージ\nstage: {stage}\nfigures: []\n", encoding="utf-8")
 
 
 def main():

@@ -1,9 +1,7 @@
 # ユニットの状態と依存。id はフォルダ名と同じにする
 id: 00-unit-name
 title: ページのタイトル
-# outline → draft → figures → handson → review → done
+# outline → draft → figures → review → done
 stage: outline
 # 例: - { id: F1, type: svg, status: todo, section: 節の見出し }
 figures: []
-# このページで使う演習（handson/ のフォルダ名）
-handson: []

@@ -6,12 +6,11 @@
 # lecture/<ユニット>/_unit.yml
 id: 03-dns
 title: DNSの名前解決
-stage: figures   # outline → draft → figures → handson → review → done
+stage: figures   # outline → draft → figures → review → done
 figures:
   - { id: F1, type: svg,   status: approved, section: 問い合わせの流れ }
   - { id: F2, type: js,    status: draft,    section: キャッシュの働き, data: F2/data.json }
   - { id: F3, type: manim, status: todo,     section: キャッシュの働き, data: F2/data.json }
-handson: [dig-trace]   # このページで使う演習
 ```
 
 `stage` には、いま取り組んでいる段階を書きます。`section` には図を置く節の見出しを書きます。番号で書くと、節を並べ替えたときに別の節を指しても気づけないためです。
@@ -24,7 +23,7 @@ title: ネットワーク基礎
 stage: sources   # initialized → sources → ingest → materials → knowledge-map → units → libraries → done
 ```
 
-2つのファイルの書式は `_kit/tools/check_contract.py` で検査します。図の節と見出しの照合は本文を書き終えた `figures` から、演習のフォルダがあるかの確認は `review` から行います。それより前は、まだ作っていないことがあるためです。
+2つのファイルの書式は `_kit/tools/check_contract.py` で検査します。図の節と見出しの照合は本文を書き終えた `figures` から行います。それより前は、まだ作っていないことがあるためです。
 
 サブエージェントとの受け渡しは、3つのファイルの形に固定します。
 

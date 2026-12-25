@@ -28,10 +28,7 @@
 | `outline` | 構成 | `draft` |
 | `draft` | 本文 | `figures` |
 | `figures` | 図解 | `review` |
-| `handson` | ハンズオン（準備中） | `review` |
 | `review` | 検査と完了 | `done` |
-
-ハンズオンは準備中なので飛ばします。この段階で止まっているユニットは、`review` として進めます。
 
 ## 構成
 

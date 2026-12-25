@@ -12,7 +12,7 @@ user-invocable: false
 | --- | --- |
 | ファイルやフォルダを作る、動かす | [フォルダ構成](${CLAUDE_SKILL_DIR}/references/folders.md) |
 | `_plan/course.yml`、`_unit.yml` を読み書きする | [状態ファイル](${CLAUDE_SKILL_DIR}/references/state-files.md) |
-| リポジトリ、ユニット、演習、図に名前を付ける | [名前の規則](${CLAUDE_SKILL_DIR}/references/names.md) |
+| リポジトリ、ユニット、図に名前を付ける | [名前の規則](${CLAUDE_SKILL_DIR}/references/names.md) |
 
 ## いつも守ること
 
