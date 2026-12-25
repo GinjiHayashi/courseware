@@ -10,8 +10,9 @@ Quartoで学習教材サイトを作るClaudeのプラグインです。Claude�
 
 1. [claude.aiのプラグイン設定](https://claude.ai/customize/plugins)で、「Add marketplace」から `GinjiHayashi/ghayashi-plugins` を追加する
 2. `courseware` を有効にする
-3. GitHubに、教材用の空のリポジトリを作る（READMEも入れない）
-4. プロジェクトに、そのリポジトリを追加する
+3. 同じ画面で、日本語を整えるスキル [`yomiyasu`](https://github.com/nanaism/yomiyasu) も追加して有効にする
+4. GitHubに、教材用の空のリポジトリを作る（READMEも入れない）
+5. プロジェクトに、そのリポジトリを追加する
 
 Quartoなどの道具は、スレッドを始めるたびに自動で入ります。
 
