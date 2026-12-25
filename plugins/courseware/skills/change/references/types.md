@@ -59,11 +59,11 @@
 
 ## 図の追加
 
-`courseware:figure-static` と `courseware:design-system` を読み込んでから進めます。種類は静的な図（`svg`）だけです。
+`courseware:figure-static` と `courseware:design-system` を読み込んでから進めます。種類は、静的な図（`svg`）とコマ送り（`js`）の2つです。手順や計算を1つずつ追わせたいときだけ、コマ送りにします。
 
 1. 図IDは、そのユニットで使っていない次の番号にする（F3 まであれば F4）。ページの図の番号は表示のときに振られるので、ほかの図のIDは変えない
-2. `${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` を写して、`_figures/<図ID>/brief.md` に指示書を書く。中身は依頼と、その節の本文と `library/sources/` から取る
-3. `_unit.yml` の `figures` に `{ id, type: svg, status: todo, section }` を足す
+2. `${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` を写して、`_figures/<図ID>/brief.md` に指示書を書く。中身は依頼と、その節の本文と `library/sources/` から取る。コマ送りの「コマの説明」は `yomiyasu:yomiyasu` で整える
+3. `_unit.yml` の `figures` に `{ id, type: svg, status: todo, section }`（コマ送りは `type: js`） を足す
 4. 指示書を示し、「この指示書で図を作ってよいですか」と尋ねて止まる。この確認は、2の確認とまとめてよい
 5. 作図役に頼む。`git status --short` で、変わったのが `_figures/<図ID>/` と `assets/<図ID>-light.svg` と `_unit.yml` だけかを確かめる
 6. ライト用の画像を示し、「この図でよいですか。直したいところがあれば教えてください」と尋ねて止まる。指摘があれば、図の修正の1〜3と同じく3案を作って選んでもらう
@@ -106,7 +106,8 @@
 
 | 依頼 | 答え |
 | --- | --- |
-| 図の種類の変更（静的な図を動く図にする、など） | 動く図を作る機能ができてから扱える。今の種類のまま直すなら、図の修正として扱う |
+| 図の種類の変更（静的な図をコマ送りにする、など） | 新しい図として足し、前の図を消す。図の追加として扱う |
+| 動画 | 動画を作る機能ができてから扱える |
 | ハンズオンの修正 | ハンズオンを作る機能ができてから扱える |
 | デザインの変更（色、書体、ページの部品） | まだ扱えない。キットの新しい版を取り込むだけなら、キットの更新として扱う |
 | ユニットの追加 | `courseware:new` で作る。「計画のあとに資料を足す」の手順で、先に計画に足す |

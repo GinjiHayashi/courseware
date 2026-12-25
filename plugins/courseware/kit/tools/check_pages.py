@@ -195,9 +195,9 @@ class Checker:
             listed = {}  # 状態ファイルの不備は check_contract.py で調べる
         placed, frame = set(), None
         for number, line in enumerate(body + [""], 1):
-            start = re.match(r"\s*:::+\s*\{#fig-([\w-]+)", line)
+            start = re.match(r"\s*:::+\s*\{#fig-([\w-]+)([^}]*)", line)
             if start:
-                frame = {"id": start[1], "line": number, "images": [], "text": []}
+                frame = {"id": start[1], "steps": ".steps" in start[2].split(), "line": number, "images": [], "text": []}
                 continue
             if frame is None:
                 continue
@@ -210,7 +210,7 @@ class Checker:
             elif line.strip():
                 frame["text"].append(line.strip())
         for name, figure in listed.items():
-            if figure.get("status") == "approved" and figure.get("type") == "svg" and str(name).upper() not in placed:
+            if figure.get("status") == "approved" and figure.get("type") in ("svg", "js") and str(name).upper() not in placed:
                 self.add(self.must, path, 0, f"承認済みの図 {name} が、ページに置かれていません（::: {{#fig-{str(name).lower()}}}）")
 
     def figure(self, path, frame, listed):
@@ -227,6 +227,13 @@ class Checker:
         pair = [path.parent / src for src, _ in frame["images"] if src]
         if len(pair) == 2 and pair[0] != pair[1] and all(p.is_file() for p in pair) and pair[0].read_bytes() == pair[1].read_bytes():
             self.add(self.must, path, line, f"図 {name} のライト用とダーク用が同じ画像です。pick_figure.py で作り直してください")
+        steps = any(p.is_file() and "data-steps=" in p.read_text(encoding="utf-8", errors="ignore") for p in pair)
+        if steps and not frame["steps"]:
+            self.add(self.must, path, line, f"図 {name} はコマ送りの図です。枠に .steps を付けてください（::: {{#fig-{frame['id']} .steps}}）")
+        elif frame["steps"] and not steps:
+            self.add(self.must, path, line, f"図 {name} の枠に .steps がありますが、画像がコマ送りの図ではありません（SVGに data-steps がない）")
+        elif steps and listed.get(name, {}).get("type") not in (None, "js"):
+            self.add(self.must, path, line, f"図 {name} はコマ送りの図です。_unit.yml の type を js にしてください")
         if not frame["text"]:
             self.add(self.must, path, line, f"図 {name} に説明がありません。画像の下の段落に、図で伝えたいことを1文で書いてください")
 
@@ -276,6 +283,17 @@ class Checker:
                   const last = wide.filter(e => !wide.some(o => o !== e && e.contains(o)))[0];
                   return last ? (last.textContent.trim() || last.getAttribute('src') || last.tagName).slice(0, 40) : ''; }""")
                 self.add(self.must, path, 0, f"幅{width}pxの画面で、横に{over}pxはみ出しています" + (f"（「{culprit}」のあたり）" if culprit else ""))
+        for i in range(page.locator("main .steps").count()):
+            box = page.locator("main .steps").nth(i)
+            following = box.locator('.kit-steps button[aria-label="次へ"]')
+            if following.count():
+                following.click()
+            if not following.count() or not box.locator(".kit-steps-count").inner_text().startswith("2 /"):
+                self.add(self.must, path, 0, f"コマ送りの図 {box.get_attribute('id')} が動きません。"
+                         "_quarto.yml の include-after-body に _kit/theme/steps.html があるか確かめてください")
+            elif not all(box.locator(f".kit-steps-stage img.{mode}-content").count() for mode in ("light", "dark")):
+                self.add(self.must, path, 0, f"コマ送りの図 {box.get_attribute('id')} が、ライトかダークのどちらかで表示されません。"
+                         "画像を、それぞれ同じ画像へのリンクで包んでください")
         page.close()
         for name in sorted(missing):
             if name != "/favicon.ico" and Path(name).name not in written:

@@ -200,3 +200,27 @@ main .quarto-float.quarto-figure {
     text-align: center;
   }
 }
+
+/* コマ送りの図（steps.html が作る） */
+main .kit-steps {
+  max-width: 520px; margin: 0 auto; padding: 0 0 .75rem; overflow: hidden;
+  border: 1px solid $kit-color-table-line; border-radius: $kit-radius-block;
+  .kit-steps-bar { display: flex; gap: 2px; height: 4px; span { flex: 1; background: $kit-color-table-line; } span.on { background: $kit-color-accent; } }
+  .kit-steps-cases { display: flex; flex-wrap: wrap; gap: .4rem; padding: .75rem 1rem 0; }
+  /* 全コマを同じ場所に重ね、いちばん大きいものの高さにそろえる */
+  .kit-steps-stage, .kit-steps-text { display: grid; }
+  .kit-steps-stage > img, .kit-steps-text > p { grid-area: 1 / 1; visibility: hidden; &.on { visibility: visible; } }
+  .kit-steps-stage > img { width: 100%; max-width: 480px; height: auto; margin: 0 auto; }
+  .kit-steps-text { margin: 0 1rem .75rem; padding: .6rem .9rem; border-radius: $kit-radius-inline; background: $kit-color-accent-soft; text-align: left; }
+  .kit-steps-text > p { margin: 0; font-size: .9375rem; line-height: 1.7; }
+  .kit-steps-controls { display: flex; align-items: center; gap: .4rem; padding: 0 1rem; }
+  button {
+    min-width: 2.5rem; height: 2.5rem; padding: 0 .6rem; border: 1px solid $kit-color-table-line; border-radius: $kit-radius-block;
+    background: transparent; color: inherit; line-height: 1;
+    &:disabled { opacity: .35; }
+    &:focus-visible { outline: 2px solid $kit-color-accent; outline-offset: 2px; }
+  }
+  .kit-steps-play, button[aria-pressed="true"] { border-color: $kit-color-accent; background: $kit-color-accent; color: $kit-color-on-accent; }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: $kit-color-accent; }
+  .kit-steps-count { min-width: 3.2em; text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; color: $kit-color-subtle; }
+}

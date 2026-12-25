@@ -6,8 +6,7 @@
 | --- | --- | --- | --- | --- |
 | `source-ingester` | 手元の資料を構造化する | `ingest` | `library/sources/` | sonnet |
 | `researcher` | 依頼された調査を行い、根拠を集める | `research` | `library/` | sonnet |
-| `illustrator` | 静的な図を作る。必要ならPythonで計算し、グラフを生成する | `figure-static`、`design-system` | `_figures/`、`assets/` | opus |
-| `js-animator` | コマ送りアニメーションを作る | `anim-js`、`design-system` | `_figures/`、`assets/` | opus |
+| `illustrator` | 静的な図とコマ送りの図を作る。必要ならPythonで計算し、グラフを生成する | `figure-static`、`design-system` | `_figures/`、`assets/` | opus |
 | `manim-animator` | 解説動画を作る | `anim-manim`、`design-system` | `_figures/`、`assets/` | opus |
 | `handson-builder` | 演習を作り、実際に動かす | `handson` | `handson/` | sonnet |
 | `fact-checker` | 本文と図の事実と、情報の抜けを確認する | `fact-check`、`research` | なし（指摘を返す） | opus |

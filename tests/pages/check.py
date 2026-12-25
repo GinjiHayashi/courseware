@@ -241,6 +241,33 @@ def check_same_figure(base, tmp):
     report(code == 1 and "図 F1 のライト用とダーク用が同じ画像です" in group(log, MUST), "同じ画像の図", log if code != 1 else "")
 
 
+def check_steps(base, tmp):
+    print("\nコマ送りの図")
+    work = tmp / "steps"
+    shutil.copytree(base, work, ignore=shutil.ignore_patterns("_site", ".quarto"))
+    for mode, color in (("light", "#ffffff"), ("dark", "#1b1f24")):
+        svg = FIGURE_SVG.format(color).replace("<svg ", """<svg data-steps='["1つ目", "2つ目"]' """)
+        svg = svg.replace("</svg>", '<circle data-step="2" cx="60" cy="60" r="20" fill="#0047ab"/></svg>')
+        (work / f"lecture/01-dns/assets/F1-{mode}.svg").write_text(svg, encoding="utf-8")
+    code, log = pages(work)
+    must = group(log, MUST)
+    report(code == 1 and "枠に .steps を付けてください" in must and "type を js" not in must, "枠に .steps がない", log)
+    replace(work / PAGE, "::: {#fig-f1}", "::: {#fig-f1 .steps}")
+    code, log = pages(work)
+    report(code == 1 and "type を js にしてください" in group(log, MUST), "_unit.yml の種類が違う", log)
+    replace(work / "lecture/01-dns/_unit.yml", "type: svg, status: approved", "type: js, status: approved")
+    code, log = pages(work)
+    report(code == 0 and "問題はありません" in log, "正しく置いたコマ送りの図は、操作でき、何も言わない", log)
+    linked = "[![](assets/F1-{0}.svg){{.{0}-content}}](assets/F1-{0}.svg)"
+    for mode in ("light", "dark"):
+        replace(work / PAGE, linked.format(mode), f"![](assets/F1-{mode}.svg){{.{mode}-content}}")
+    code, log = pages(work)
+    report(code == 1 and "どちらかで表示されません" in group(log, MUST), "リンクで包まず、片方の画像が消える", log)
+    replace(work / "_quarto.yml", "    include-after-body: _kit/theme/steps.html\n", "")
+    code, log = pages(work)
+    report(code == 1 and "fig-f1 が動きません" in group(log, MUST), "部品を読み込んでいない", log)
+
+
 def check_external(base, tmp):
     """手元のサーバーで、開けるURLと開けないURLを試す。"""
     print("\n外部のサイトへのリンク")
@@ -287,6 +314,7 @@ def main():
         base = check_good(tmp)
         check_bad_pages(base, tmp)
         check_same_figure(base, tmp)
+        check_steps(base, tmp)
         check_external(base, tmp)
         check_bad_text(tmp)
 
