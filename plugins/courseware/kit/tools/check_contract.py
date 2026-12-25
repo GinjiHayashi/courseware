@@ -4,6 +4,7 @@
 守っていれば終了コード0、直すところがあれば一覧を示して1で終わる。
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -12,6 +13,10 @@ try:
     import yaml
 except ModuleNotFoundError:
     sys.exit("PyYAML がありません。python _kit/tools/setup_env.py を実行してください")
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from run_handson import fingerprint  # noqa: E402
 
 REQUIRED = ["_quarto.yml", "index.qmd", "glossary.qmd", "CLAUDE.md", "_kit/tokens.json", "_plan/course.yml"]
 COURSE_STAGES = ["initialized", "sources", "ingest", "materials", "knowledge-map", "units", "libraries", "done"]
@@ -302,6 +307,20 @@ class Checker:
                 self.add(path, f"handson の「{name}」は演習のフォルダ名で書いてください（例：dig-trace）")
             elif step >= UNIT_STAGES.index("review") and not (self.root / "handson" / name).is_dir():
                 self.add(path, f"handson の「{name}」が handson/ にありません")
+            elif step >= UNIT_STAGES.index("review"):
+                self.results(self.root / "handson" / name)
+        if page.is_file():
+            used = set(re.findall(r"\{\{<\s*include\s+\S*?handson/([^/\s]+)/results/", page.read_text(encoding="utf-8")))
+            for name in sorted(used - {str(x) for x in data.get("handson") or []}):
+                self.add(path, f"ページに結果を載せた演習「{name}」を、handson に書いてください")
+
+    def results(self, folder):
+        """演習の結果が、今の手順で動かしたものかを調べる。"""
+        path, again = folder / "results/run.json", f"python _kit/tools/run_handson.py {folder.name} で動かしてください"
+        if not path.is_file():
+            self.add(folder, f"実行結果がありません。{again}")
+        elif json.loads(path.read_text(encoding="utf-8")).get("source") != fingerprint(folder):
+            self.add(folder, f"結果を保存したあとに、手順かスクリプトが変わっています。{again}")
 
     def outline(self, folder, step, sections):
         """構成の表に、必ず入れる素材がそろっているかと、構成の節がページにあるかを調べる。"""
