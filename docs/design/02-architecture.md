@@ -9,7 +9,7 @@
 | リポジトリ | 中身 | 更新のきっかけ |
 | --- | --- | --- |
 | プラグイン（`courseware`） | スキル、サブエージェント、キット、ひな形 | 作り方を改善したとき |
-| 教材（1テーマに1つ。例：`course-network-basics`） | 原稿、図、ハンズオン、状態ファイル | 教材を書いたとき |
+| 教材（1テーマに1つ。例：`course-network-basics`） | 原稿、図、状態ファイル | 教材を書いたとき |
 
 プラグインは目的ごとに別のリポジトリで作り、配布用の目録（マーケットプレイス）は専用の小さなリポジトリに置きます。目録にはプラグインのリポジトリとフォルダを書くので、学習教材とは目的の違うプラグインを後から足しても、中身は混ざりません。利用者は、claude.ai のアカウントに目録を1回登録します。すると、アカウントで有効にしたプラグインを、プロジェクトのスレッドが読み込みます（[公式：Projects](https://code.claude.com/docs/en/claude-projects.md)、[公式：Plugins](https://claude.com/docs/plugins/overview)）。教材リポジトリの `.claude/settings.json` に書いた目録は、スレッドでは読まれないので使いません。プラグイン同士の依存は `plugin.json` の `dependencies` で宣言できます（[公式：マニフェスト](https://code.claude.com/docs/en/plugins-reference)）。
 

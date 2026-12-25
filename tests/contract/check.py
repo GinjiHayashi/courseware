@@ -29,7 +29,6 @@ figures:
   - { id: F1, type: svg, status: approved, section: 問い合わせの流れ }
   - { id: F2, type: js, status: draft, section: キャッシュの働き, data: F2/data.json }
   - { id: F3, type: manim, status: todo, section: キャッシュの働き, data: F2/data.json }
-handson: [dig-trace]
 """
 PAGE_TEXT = """\
 ---
@@ -119,7 +118,7 @@ BROKEN = [
     ("全体：決まりにない段階", COURSE, "stage: initialized", "stage: start", "「start」は決まりにありません"),
     ("全体：YAMLとして読めない", COURSE, "title: 教材名", "title: [教材名", "YAMLとして読めません"),
     ("項目の不足", UNIT, "title: DNSの名前解決\n", "", "title がありません"),
-    ("知らない項目", UNIT, "handson:", "memo: x\nhandson:", "memo は決まりにない項目"),
+    ("知らない項目", UNIT, "figures:", "memo: x\nfigures:", "memo は決まりにない項目"),
     ("決まりにない段階", UNIT, "stage: review", "stage: writing", "「writing」は決まりにありません"),
     ("フォルダ名と違うID", UNIT, "id: 03-dns", "id: 04-dns", "フォルダ名の「03-dns」に合わせて"),
     ("数字だけのタイトル", UNIT, "title: DNSの名前解決", "title: 2026", "title には文字を"),
@@ -134,7 +133,8 @@ BROKEN = [
     ("コードの中の見出し", UNIT, "section: 問い合わせの流れ", "section: コードの中の見出し", "index.qmd の見出し"),
     ("番号で書いた節", UNIT, "section: 問い合わせの流れ", "section: 2", "section には文字を"),
     ("ない図のデータ", UNIT, "manim, status: todo, section: キャッシュの働き, data: F2", "manim, status: todo, section: キャッシュの働き, data: F9", "F3 の data は"),
-    ("存在しない演習", UNIT, "[dig-trace]", "[dig-test]", "「dig-test」が handson/ にありません"),
+    ("対象から外したハンズオンの項目", UNIT, "figures:", "handson: []\nfigures:", "handson は決まりにない項目"),
+    ("対象から外したハンズオンの段階", UNIT, "stage: review", "stage: handson", "stage"),
     ("構成：必ず入れる素材の漏れ", OUTLINE, "| M1 |", "| — |", "必ず入れる素材「M1」が、どの節にも"),
     ("構成：割り当てのない素材", OUTLINE, "| M1 |", "| M1、M2 |", "素材「M2」は、units.md でこのユニットに"),
     ("構成：ページにない節", OUTLINE, "| キャッシュの働き |", "| TTLの働き |", "節「TTLの働き」が index.qmd の見出し"),
@@ -173,11 +173,10 @@ def report(ok, label, detail=""):
 
 
 def assemble(work):
-    """ひな形とキットに、正しいユニットと演習を足す。"""
+    """ひな形とキットに、正しいユニットを足す。"""
     shutil.copytree(PLUGIN / "templates/site", work)
     shutil.copytree(PLUGIN / "kit", work / "_kit", ignore=shutil.ignore_patterns("__pycache__", "fonts", "katex"))
     (work / "lecture/03-dns").mkdir(parents=True)
-    (work / "handson/dig-trace").mkdir(parents=True)
     (work / UNIT).write_text(UNIT_TEXT, encoding="utf-8")
     (work / PAGE).write_text(PAGE_TEXT, encoding="utf-8")
     for name, text in PLAN.items():
@@ -287,16 +286,14 @@ def main():
         print("\n受け付ける")
         good = [
             ("正しい教材", lambda w: None),
-            ("ひな形だけの教材", lambda w: [remove_plan(w), *(shutil.rmtree(w / x) for x in ("lecture", "handson"))]),
+            ("ひな形だけの教材", lambda w: [remove_plan(w), shutil.rmtree(w / "lecture")]),
             ("計画の資料がまだない教材", remove_plan),
             ("ユニットのひな形", add_unit_template),
             ("棚卸しの前の、未定の方針", lambda w: replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")),
             ("方針がない、前の版で作った教材", lambda w: [
                 replace(w / COURSE, "stage: initialized", "stage: done"), (w / "_plan/brief.md").unlink()]),
-            ("本文の前の段階では、見出しと演習がなくてよい", lambda w: [
-                replace(w / UNIT, "stage: review", "stage: outline"), (w / PAGE).unlink(), shutil.rmtree(w / "handson")]),
-            ("ハンズオンの段階では、演習のフォルダがなくてよい", lambda w: [
-                replace(w / UNIT, "stage: review", "stage: handson"), shutil.rmtree(w / "handson")]),
+            ("本文の前の段階では、見出しがなくてよい", lambda w: [
+                replace(w / UNIT, "stage: review", "stage: outline"), (w / PAGE).unlink()]),
             *((f"教材全体の {s}", lambda w, s=s: replace(w / COURSE, "stage: initialized", f"stage: {s}"))
               for s in check_contract.COURSE_STAGES),
             ("版を固定したライブラリ（Matplotlib は書かなくてよい）", lambda w: [
@@ -342,7 +339,6 @@ def main():
             ("本文がない", lambda w: (w / PAGE).unlink(), "index.qmd: ファイルがありません"),
             ("番号のないユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/dns"), "2桁の番号-短い英語名"),
             ("大文字のユニット", lambda w: (w / "lecture/03-dns").rename(w / "lecture/03-DNS"), "2桁の番号-短い英語名"),
-            ("規則に合わない演習", lambda w: (w / "handson/dig-trace").rename(w / "handson/dig_trace"), "小文字の英数字とハイフン"),
         ]
         for i, (label, change, message) in enumerate(bad):
             rejects(base, tmp / f"bad{i}", label, change, message)

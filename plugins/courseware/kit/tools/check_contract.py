@@ -15,7 +15,7 @@ except ModuleNotFoundError:
 
 REQUIRED = ["_quarto.yml", "index.qmd", "glossary.qmd", "CLAUDE.md", "_kit/tokens.json", "_plan/course.yml"]
 COURSE_STAGES = ["initialized", "sources", "ingest", "materials", "knowledge-map", "units", "libraries", "done"]
-UNIT_STAGES = ["outline", "draft", "figures", "handson", "review", "done"]
+UNIT_STAGES = ["outline", "draft", "figures", "review", "done"]
 FIGURE_TYPES = ["svg", "js", "manim"]
 FIGURE_STATUSES = ["todo", "draft", "approved"]
 MATERIAL_USES = ["必ず入れる", "任意", "入れない"]
@@ -43,7 +43,6 @@ IMAGES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".mp4", ".w
 
 WORDS = r"[a-z0-9]+(-[a-z0-9]+)*"
 UNIT_NAME = re.compile(rf"\d{{2}}-{WORDS}")
-HANDSON_NAME = re.compile(WORDS)
 FIGURE_ID = re.compile(r"F[1-9]\d*")
 
 MATERIAL_ID = re.compile(r"M[1-9]\d*")
@@ -265,11 +264,6 @@ class Checker:
             if folder.name not in listed:
                 self.add(path, f"lecture/{folder.name} が、ユニットの表にありません")
 
-    def handson(self):
-        for folder in folders(self.root / "handson"):
-            if not HANDSON_NAME.fullmatch(folder.name):
-                self.add(folder, "フォルダ名は小文字の英数字とハイフンで付けてください（例：dig-trace）")
-
     def unit(self, folder):
         if not UNIT_NAME.fullmatch(folder.name):
             self.add(folder, "フォルダ名は「2桁の番号-短い英語名」にしてください（例：03-dns）")
@@ -280,7 +274,7 @@ class Checker:
         data = self.load(path)
         if data is None:
             return
-        self.keys(path, data, ["id", "title", "stage", "figures", "handson"])
+        self.keys(path, data, ["id", "title", "stage", "figures"])
         if "id" in data and data["id"] != folder.name:
             self.add(path, f"id の「{data['id']}」をフォルダ名の「{folder.name}」に合わせてください")
         self.text(path, data, "title")
@@ -296,12 +290,6 @@ class Checker:
                 self.add(page, "ファイルがありません")
         self.outline(folder, step, sections)
         self.figures(path, self.items(path, data, "figures"), sections)
-
-        for name in self.items(path, data, "handson"):
-            if not (isinstance(name, str) and HANDSON_NAME.fullmatch(name)):
-                self.add(path, f"handson の「{name}」は演習のフォルダ名で書いてください（例：dig-trace）")
-            elif step >= UNIT_STAGES.index("review") and not (self.root / "handson" / name).is_dir():
-                self.add(path, f"handson の「{name}」が handson/ にありません")
 
     def outline(self, folder, step, sections):
         """構成の表に、必ず入れる素材がそろっているかと、構成の節がページにあるかを調べる。"""
@@ -369,7 +357,6 @@ class Checker:
     def run(self):
         self.needed = {}  # ユニットのID: (使える素材、必ず入れる素材)
         self.plan(self.course())
-        self.handson()
         for folder in folders(self.root / "lecture"):
             self.unit(folder)
         return self.problems

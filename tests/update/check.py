@@ -83,6 +83,15 @@ def old_course(work):
     page = work / "lecture/01-ip/index.qmd"
     page.parent.mkdir(parents=True)
     page.write_text(PAGE, encoding="utf-8")
+    (page.parent / "_unit.yml").write_text(
+        "id: 01-ip\ntitle: IP\n# outline → draft → figures → handson → review → done\nstage: handson\nfigures: []\n"
+        "# このページで使う演習（handson/ のフォルダ名）\nhandson: []\n", encoding="utf-8")
+    (work / "lecture/02-dns").mkdir()
+    (work / "lecture/02-dns/_unit.yml").write_text("id: 02-dns\nstage: done\nfigures: []\nhandson: [dig-trace]\n", encoding="utf-8")
+    (work / "handson/dig-trace").mkdir(parents=True)
+    (work / "handson/dig-trace/README.md").write_text("# 演習\n", encoding="utf-8")
+    replace(work / "CLAUDE.md", "| `_plan/` |", "| `handson/` | ハンズオン。ページにはしない |\n| `_plan/` |")
+    replace(work / "_quarto.yml", "ページにするもの。", "ページにするもの。handson/ はページにしない。")
     figures = page.parent / "_figures"
     (figures / "F1").mkdir(parents=True)
     (figures / "F1/F1.d2").write_text("a -> b\n", encoding="utf-8")
@@ -109,6 +118,8 @@ def main():
         for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典",
                       ".devcontainer/（使わなくなった", "/library/ を /library にする", "crossref", "steps.html", "図と動画のフォルダ", "requirements.txt（",
                       ".gitignore に /_kit/palette.json", "glossary.qmd に、用語が登場するページの一覧", ".gitignore に **/_figures/*/candidates/",
+                      "lecture/01-ip/_unit.yml から、ハンズオンの項目を消す", "lecture/02-dns/_unit.yml の handson に演習",
+                      "CLAUDE.md から、ハンズオンの説明", "_quarto.yml から、ハンズオンの説明", "handson/ は使わなくなりましたが",
                       "描き直しが要る図: lecture/01-ip/_figures/F1/F1.d2 は D2 の原稿",
                       "描き直しが要る図: lecture/01-ip/_figures/F2/F2.py は --mode と --out を受け取りません"):
             report(words in log, f"変わるところ：{words}", log)
@@ -143,6 +154,12 @@ def main():
         report(not (work / ".devcontainer").exists(), "使わなくなったコンテナの定義を消す")
         report((work / "requirements.txt").exists(), "requirements.txt を作る")
         report((work / "CLAUDE.md").read_text(encoding="utf-8").count("courseware:publish") == 1, "CLAUDE.md に共有のスキルがある")
+
+        unit = (work / "lecture/01-ip/_unit.yml").read_text(encoding="utf-8")
+        report(unit == "id: 01-ip\ntitle: IP\n# outline → draft → figures → review → done\nstage: review\nfigures: []\n", "ハンズオンの項目と段階を消す", unit)
+        report("handson: [dig-trace]" in (work / "lecture/02-dns/_unit.yml").read_text(encoding="utf-8") and (work / "handson/dig-trace/README.md").exists(),
+               "書かれている演習と、その中身は消さない")
+        report(not any("handson" in (work / x).read_text(encoding="utf-8") for x in ("CLAUDE.md", "_quarto.yml")), "ハンズオンの説明を消す")
 
         print("\n2回目")
         before = run(work, "git", "diff")[1]

@@ -4,7 +4,8 @@
 （_quarto.yml のページと前処理、.gitignore）を足し、ページの古い書き方
 （出典の「（出典1）」）を新しい書き方に直す。D2 で描いた図や、--mode を受け取らない
 図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。使わなくなった
-コンテナの定義（.devcontainer/）は消し、CLAUDE.md に共有のスキルを足す。
+コンテナの定義（.devcontainer/）は消し、CLAUDE.md に共有のスキルを足す。対象から外した
+ハンズオンの設定も消す。
 Pythonの標準ライブラリだけで動く。
 
 使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
@@ -158,6 +159,35 @@ def leftovers(apply):
     return changes
 
 
+def handson(apply):
+    """対象から外したハンズオンの設定を消す。変えるものを返す。演習の中身は消さない。"""
+    changes, edits = [], {}
+    for path in sorted(ROOT.glob("lecture/*/_unit.yml")):
+        text = path.read_text(encoding="utf-8")
+        new = re.sub(r"^(?:# このページで使う演習.*\n)?handson:[ \t]*\[\][ \t]*(?:#.*)?\n?", "", text, flags=re.M)
+        new = new.replace("figures → handson → review", "figures → review")
+        new = re.sub(r"^stage:[ \t]*handson\b", "stage: review", new, flags=re.M)
+        name = path.relative_to(ROOT)
+        if new != text:
+            changes.append(f"{name} から、ハンズオンの項目を消す")
+            edits[path] = new
+        if re.search(r"^handson:", new, re.M):
+            changes.append(f"{name} の handson に演習が書かれています。ハンズオンは使えなくなったので、項目を手で消してください")
+    for name, old, new in (("CLAUDE.md", "| `handson/` | ハンズオン。ページにはしない |\n", ""),
+                           ("_quarto.yml", "ページにするもの。handson/ はページにしない。", "ページにするもの。")):
+        path = ROOT / name
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        if old in text:
+            changes.append(f"{name} から、ハンズオンの説明を消す")
+            edits[path] = text.replace(old, new)
+    if (ROOT / "handson").exists():
+        changes.append("handson/ は使わなくなりましたが、中身は残します。要らなければ手で消してください")
+    if apply:
+        for path, text in edits.items():
+            path.write_text(text, encoding="utf-8")
+    return changes
+
+
 def replace_kit():
     tokens = ROOT / "_kit/tokens.json"
     color = json.loads(tokens.read_text(encoding="utf-8"))["baseColor"]
@@ -185,6 +215,7 @@ def main():
         print("キットは最新です")
         return
     changes = settings(apply=not args.check) + sources(apply=not args.check) + leftovers(apply=not args.check)
+    changes += handson(apply=not args.check)
     notes = old_figures()
     if args.check:
         print("入れ替えると変わるところ:\n- _kit/ をプラグインのキットにする（ベースカラーは残す）")
