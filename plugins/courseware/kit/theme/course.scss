@@ -27,6 +27,8 @@ $code-font-size: $kit-code-scale;
 #title-block-header.quarto-title-block.default { margin-bottom: $kit-space-title-bottom; }
 .quarto-title .title { color: $kit-color-accent; margin-bottom: 0; }
 main h2, main h3 { opacity: 1; color: $kit-color-accent; }
+/* 見えないリンクの記号だけが次の行に送られ、見出しの下があくのを防ぐ */
+main .anchorjs-link { position: absolute; }
 main h2 { margin-top: $kit-space-heading-top; margin-bottom: $kit-space-heading-bottom; padding-bottom: .4rem; border-bottom: 2px solid $kit-color-accent-line; }
 main h3 { margin-top: $kit-space-subheading-top; margin-bottom: $kit-space-subheading-bottom; }
 main > section:first-of-type > h2 { margin-top: 0; }

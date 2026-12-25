@@ -91,6 +91,8 @@ def main():
 
         print("\n別のスレッドで続けるとき")
         unit(work, "draft")
+        code, log = prepare(work, files)
+        report("作りかけ 01-image（draft）" in log.split("未コミット")[0], "コミットしていない段階も示す", log)
         run(work, "git", "add", "lecture", "library/sources")
         run(work, "git", "commit", "-qm", "content: 途中")
         run(work, "git", "push", "-q", "-u", "origin", "claude/one")

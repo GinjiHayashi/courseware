@@ -141,6 +141,14 @@ def main():
         (memo / "index.md").write_text("| extracted/01_ボリューム.md | 残り方と消し方 | L1-4 |\n\n## 省いたもの\n\n- なし\n\n## 要確認\n\n- なし\n", encoding="utf-8")
         code, log = run("check_ingest.py", memo, note)
         report(code == 0 and "確かめる" not in log, "行で元の場所を示せる", log)
+        gap = tmp / "gap.md"
+        gap.write_text("ログは90日で消す\n\n写しは7日ごとに取る\n", encoding="utf-8")
+        blank = tmp / "sources/gap"
+        (blank / "extracted").mkdir(parents=True)
+        (blank / "extracted/01_保存.md").write_text("# 保存\n\n## 期間\n<!-- src: L1、L3 -->\n\nログは90日、写しは7日ごと。\n", encoding="utf-8")
+        (blank / "index.md").write_text("| extracted/01_保存.md | 期間 | L1-3 |\n\n## 省いたもの\n\n- なし\n\n## 要確認\n\n- なし\n", encoding="utf-8")
+        code, log = run("check_ingest.py", blank, gap)
+        report(code == 0, "空行を含めて書いた範囲と、分けて書いた範囲を同じとみなす", log)
         page.write_text(NOTE_PAGE.replace("L1-3", "L1").replace("512", "51"), encoding="utf-8")
         code, log = run("check_ingest.py", memo, note)
         report(code == 1 and "L3 が、どの見出しにも" in log, "割り当てていない行を見つける", log)

@@ -31,6 +31,19 @@ def shoot(page, name, width, height, out):
     # 確認問題の解答など、折りたたみの中も撮る
     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
     page.evaluate("document.fonts.ready")
+    # 動画は始まりの画面だけでは中身がわからないので、中ほどの場面で止める。
+    # このサーバーは途中からの読み込みに応じないので、全体を読み込んでから位置を動かす
+    page.evaluate("""() => Promise.all([...document.querySelectorAll('.kit-video')].map(async box => {
+        const video = box.querySelector('video'), slider = box.querySelector('input[type=range]');
+        const wait = name => new Promise(done => { video.addEventListener(name, done, { once: true }); setTimeout(done, 5000); });
+        const data = await (await fetch(video.src)).blob(), loaded = wait('loadedmetadata');
+        video.src = URL.createObjectURL(data);
+        await loaded;
+        const moved = wait('seeked');
+        if (slider) { slider.value = video.duration / 2; slider.dispatchEvent(new Event('input')); }
+        else video.currentTime = video.duration / 2;
+        await moved;
+    }))""")
     page.wait_for_timeout(500)
     total = page.evaluate("document.documentElement.scrollHeight")
     files = []

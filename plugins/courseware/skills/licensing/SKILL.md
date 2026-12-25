@@ -46,6 +46,6 @@ user-invocable: false
 | Debian リファレンス | 資料 | GPL-2.0-or-later | 条件つき | https://www.debian.org/doc/manuals/debian-reference/ | 05-isolation |
 ```
 
-- 「使う場所」はユニットのID。複数あれば「、」で区切る
+- 「使う場所」はユニットのID。複数あれば「、」で区切る。使うユニットが決まる前は「—」と書き、決まったら書き換える
 - `lecture/<ID>/assets/` に外の画像を置いたら、「素材」にファイル名を書く。書いていない画像は、`check_contract.py` が見つける
 - 利用条件に、著作者名などの表示が必要とあれば、ページの出典にも書く
