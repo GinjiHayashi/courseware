@@ -1,18 +1,20 @@
 """計画の一覧ページを作る。quarto render の前に自動で実行される。
 
-_plan/ の素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧を読み、
-ID を名前に置き換えて、章ごとの知識マップとユニットのカードを1ページにまとめる。
+_plan/ の全体の計画（units.md）、素材の棚卸し、知識マップ、ライブラリの一覧を読み、
+ID を名前に置き換えて、章ごとの知識マップとページのカードを1ページにまとめる。
 計画の正本は _plan/ の表で、このページは見るためだけのもの。
 
-使い方: python _kit/tools/build_plan.py（教材リポジトリのルートで実行）
+使い方: python _kit/tools/build_plan.py [--text]（教材リポジトリのルートで実行）
+--text を付けると、ページを作らず、承認を受けるときに見せる箇条書きの計画を出す。
 出力:   plan.qmd（Gitに入れない。ビルドすると _site/plan.html になる）
 """
 
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_contract import CHAPTERS, CONCEPTS, LIBRARIES, MATERIALS, UNITS, read_table, split  # noqa: E402
+from check_contract import CHAPTERS, CONCEPTS, LIBRARIES, MATERIALS, UNITS, read_points, read_table, split  # noqa: E402
 
 OUTPUT = Path("plan.qmd")
 HEAD = """---
@@ -64,6 +66,7 @@ class Plan:
         self.chapters = table(CHAPTERS) or []
         self.units = table(UNITS) or []
         self.libraries = table(LIBRARIES) or []
+        self.points = (read_points(Path(UNITS[0]).read_text(encoding="utf-8")) or {}) if self.units else {}
         self.unit_of = {c: u["ID"] for u in self.units for c in split(u.get("概念", ""))}
         self.used = {m for u in self.units for m in split(u.get("素材", ""))}
 
@@ -86,6 +89,25 @@ class Plan:
 
     def title(self, unit_id):
         return next((u["タイトル"] for u in self.units if u["ID"] == unit_id), unit_id)
+
+    def sources(self, unit):
+        """このページで使う資料の名前。素材の「出どころ」の、はじめのフォルダかファイルの名前から取る。"""
+        found = [re.split(r"[「/]", self.materials[m]["出どころ"])[0].strip().removesuffix(".md")
+                 for m in split(unit["素材"]) if m in self.materials]
+        return "、".join(dict.fromkeys(found)) or "なし"
+
+    def text(self):
+        """承認を受けるときに見せる、箇条書きの計画。"""
+        lines, number = [], 0
+        for chapter in self.chapters:
+            lines += [f'## {chapter["章"]}', "", chapter["説明"], ""]
+            for unit in (u for u in self.units if u["章"] == chapter["章"]):
+                number += 1
+                lines += [f'### {number}. {unit["タイトル"]}', "", f'狙い：{unit["狙い"]}', ""]
+                lines += [f"- {point}" for point in self.points.get(unit["ID"], [])]
+                lines += ["", f"資料：{self.sources(unit)}", ""]
+        left = [row["素材"] for row in self.materials.values() if row["扱い"] == "入れない"]
+        return "\n".join(lines + [f"入れない内容：{'、'.join(left) or 'なし'}"])
 
     # ページの部分
 
@@ -135,12 +157,14 @@ class Plan:
         concepts = "、".join(self.name("概念", c) for c in split(unit["概念"]))
         tags = "".join(f'<span class="plan-tag{" must" if self.must(m) else ""}">{self.name("素材", m)}</span>'
                        for m in split(unit["素材"]))
+        points = "".join(f"<li>{point}</li>" for point in self.points.get(unit["ID"], []))
         before = "、".join(self.title(u) for u in self.before(unit)) or "なし"
         return (f'<div class="plan-card">\n<h4>{unit["タイトル"]}</h4>\n'
                 f'<div class="plan-meta"><span>{unit["ID"]}</span>'
                 f'<span class="plan-priority p-{unit["優先度"]}">優先度 {unit["優先度"]}</span></div>\n'
-                f'<p>{unit["狙い"]}</p>\n<dl><dt>学ぶ概念</dt><dd>{concepts}</dd>'
-                f'<dt>使う素材</dt><dd>{tags}</dd><dt>先に学ぶユニット</dt><dd>{before}</dd></dl>\n</div>\n')
+                f'<p>{unit["狙い"]}</p>\n' + (f"<ul>{points}</ul>\n" if points else "") +
+                f'<dl><dt>学ぶ概念</dt><dd>{concepts}</dd>'
+                f'<dt>使う素材</dt><dd>{tags}</dd><dt>資料</dt><dd>{self.sources(unit)}</dd><dt>先に学ぶユニット</dt><dd>{before}</dd></dl>\n</div>\n')
 
     def by_chapter(self):
         text = ""
@@ -178,7 +202,7 @@ class Plan:
 
     def page(self):
         if not self.materials:
-            return HEAD + "まだ計画がありません。素材の棚卸しから始めます。\n"
+            return HEAD + "まだ計画がありません。資料の整理が済んだら作ります。\n"
         text = HEAD + self.summary()
         if self.units:
             text += self.by_chapter() + self.leftovers()
@@ -191,6 +215,9 @@ class Plan:
 
 
 def main():
+    if sys.argv[1:] == ["--text"]:
+        print(Plan().text())
+        return
     text = Plan().page()
     if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != text:
         OUTPUT.write_text(text, encoding="utf-8")

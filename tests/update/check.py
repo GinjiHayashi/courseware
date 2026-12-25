@@ -77,7 +77,15 @@ def old_course(work):
     (work / "_kit/VERSION").write_text("0.5.0\n", encoding="utf-8")
     replace(work / "_kit/tokens.json", '"baseColor": "#0047ab"', f'"baseColor": "{TEAL}"')
     (work / "requirements.txt").unlink()
-    replace(work / ".gitignore", "\n/library\n", "\n/library/\n")
+    replace(work / ".gitignore", "# 渡された元の資料。プロジェクトのファイル置き場へのリンク\n/library/raw\n",
+            "# 資料（著作物なのでGitに入れない）。プロジェクトのファイル置き場へのリンク\n/library/\n")
+    guide = work / "CLAUDE.md"
+    guide.write_text(re.sub(r"\| `library/sources/` \|.*\n\| `library/raw/` \|.*\n", "| `library/sources/` | 教材のもとになる資料。Gitに入れない |\n",
+                            guide.read_text(encoding="utf-8")), encoding="utf-8")
+    replace(work / "_plan/course.yml", "stage: initialized", "stage: knowledge-map")
+    replace(work / "_plan/course.yml", "ingest → plan → done", "ingest → materials → knowledge-map → units → libraries → done")
+    (work.parent / f"{work.name}-files").mkdir()
+    (work / "library").symlink_to(work.parent / f"{work.name}-files")
     (work / ".devcontainer").mkdir()
     (work / ".devcontainer/Dockerfile").write_text("FROM python\n", encoding="utf-8")
     page = work / "lecture/01-ip/index.qmd"
@@ -116,7 +124,7 @@ def main():
         code, log = run(work, sys.executable, str(SCRIPT), "--check")
         report(code == 0 and f"教材 0.5.0、プラグイン {VERSION}" in log, "版の違いを示す", log)
         for words in ('render に "plan.qmd"', "pre-render に build_plan.py", ".gitignore に /plan.qmd", "lecture/01-ip/index.qmd の出典",
-                      ".devcontainer/（使わなくなった", "/library/ を /library にする", "crossref", "steps.html", "図と動画のフォルダ", "requirements.txt（",
+                      ".devcontainer/（使わなくなった", "除くのを /library/raw だけにする", "CLAUDE.md の、資料の置き場所", "段階の名前を直す", "library/ のリンクを外す", "crossref", "steps.html", "図と動画のフォルダ", "requirements.txt（",
                       ".gitignore に /_kit/palette.json", "glossary.qmd に、用語が登場するページの一覧", ".gitignore に **/_figures/*/candidates/",
                       "lecture/01-ip/_unit.yml から、ハンズオンの項目を消す", "lecture/02-dns/_unit.yml の handson に演習",
                       "CLAUDE.md から、ハンズオンの説明", "_quarto.yml から、ハンズオンの説明", "handson/ は使わなくなりましたが",
@@ -142,7 +150,7 @@ def main():
         run(work, sys.executable, str(SCRIPT))
         report((work / "_quarto.yml").read_text(encoding="utf-8") == quarto, "0.16.0 の設定に、動画の部品だけを足す")
         ignored = (work / ".gitignore").read_text(encoding="utf-8").split()
-        report(all(line in ignored for line in ("/plan.qmd", "/_kit/palette.json", "**/_figures/*/candidates/", "/library")) and "/library/" not in ignored,
+        report(all(line in ignored for line in ("/plan.qmd", "/_kit/palette.json", "**/_figures/*/candidates/", "/library/raw")) and not {"/library/", "/library"} & set(ignored),
                ".gitignore に足す", ignored)
         report((work / "glossary.qmd").read_text(encoding="utf-8").count("filters: [_kit/theme/term-pages.lua]") == 1, "用語集に、登場するページの一覧を足す")
         report("描き直しが要る図" in log and (work / "lecture/01-ip/_figures/F1/F1.d2").exists(),
@@ -154,6 +162,12 @@ def main():
         report(not (work / ".devcontainer").exists(), "使わなくなったコンテナの定義を消す")
         report((work / "requirements.txt").exists(), "requirements.txt を作る")
         report((work / "CLAUDE.md").read_text(encoding="utf-8").count("courseware:publish") == 1, "CLAUDE.md に共有のスキルがある")
+
+        guide = (work / "CLAUDE.md").read_text(encoding="utf-8")
+        report(guide.count("| `library/raw/` |") == 1 and guide.count("| `library/sources/` |") == 1, "CLAUDE.md の資料の説明を直す", guide)
+        course = (work / "_plan/course.yml").read_text(encoding="utf-8")
+        report("stage: plan\n" in course and "ingest → plan → done" in course and "knowledge-map" not in course, "計画の段階の名前を直す", course)
+        report(not (work / "library").exists() and (work.parent / f"{work.name}-files").is_dir(), "リンクだけを外し、資料は消さない")
 
         unit = (work / "lecture/01-ip/_unit.yml").read_text(encoding="utf-8")
         report(unit == "id: 01-ip\ntitle: IP\n# outline → draft → figures → review → done\nstage: review\nfigures: []\n", "ハンズオンの項目と段階を消す", unit)

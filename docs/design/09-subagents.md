@@ -4,8 +4,8 @@
 
 | 役割 | 仕事 | 読み込むスキル | 書き込む場所 | モデル（初期値） |
 | --- | --- | --- | --- | --- |
-| `source-ingester` | 手元の資料を構造化する | `ingest` | `library/sources/` | sonnet |
-| `researcher` | 依頼された調査を行い、根拠を集める | `research` | `library/` | sonnet |
+| `source-ingester` | 渡された資料を、欠かさずに整理する | `ingest` | `library/sources/` | sonnet |
+| `researcher` | 依頼された調査を行い、根拠を集める | `research` | `library/sources/` | sonnet |
 | `illustrator` | 静的な図、コマ送りの図、動画を作る。必要ならPythonで計算し、グラフを生成する | `figure-static`、`design-system` | `_figures/`、`assets/` | opus |
 | `fact-checker` | 本文と図の事実と、情報の抜けを確認する | `fact-check`、`research` | なし（指摘を返す） | opus |
 | `ja-editor` | 日本語を校正する | `writing` | なし（指摘を返す） | opus |

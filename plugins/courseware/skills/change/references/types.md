@@ -96,7 +96,7 @@
 
 | 選択肢 | すること |
 | --- | --- |
-| 資料を足してもらう | PDFかMarkdownで渡してもらい、`library/sources/` に入れてから、読み直して続ける。PDFは `courseware:ingest` の流れで取り込む |
+| 資料を足してもらう | ファイルを渡してもらい、`courseware:ingest` の流れで `library/sources/` に整理してから、読み直して続ける |
 | 公式ドキュメントで調べる | 依頼されたときだけ、`courseware:research` の流れで調べてから使う |
 | やめる | 何も変えずに終える |
 

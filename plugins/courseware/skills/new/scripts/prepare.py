@@ -53,7 +53,43 @@ def repo_name(root):
 
 
 def link_library(root):
-    """library/ をプロジェクトのファイル置き場につなぐ。結果を1行で返す。"""
+    """元の資料の置き場所をつなぎ、整理した資料と、まだ整理していない資料を示す。"""
+    ignore = root / ".gitignore"
+    if "/library/raw" not in (ignore.read_text(encoding="utf-8").split() if ignore.is_file() else []):
+        return link_old_library(root)
+    library, store = root / "library", FILES / repo_name(root) / "library"
+    if library.is_symlink():  # 0.18.0 までは library/ ごとつないでいた
+        library.unlink()
+    raw, sources = library / "raw", library / "sources"
+    sources.mkdir(parents=True, exist_ok=True)
+    note = ""
+    if raw.is_symlink() and raw.resolve() != (store / "raw").resolve():
+        raw.unlink()
+    if not raw.is_symlink():
+        if raw.is_dir() and any(raw.iterdir()):
+            note = "\n注意: library/raw に資料があるので、そのまま使う。ファイル置き場にはつないでいない"
+        elif not FILES.is_dir():
+            raw.mkdir(exist_ok=True)
+            note = "\n注意: ファイル置き場がないので、library/raw の資料はスレッドが終わると消える"
+        else:
+            if raw.is_dir():
+                raw.rmdir()
+            raw.symlink_to(store / "raw", target_is_directory=True)
+    if raw.is_symlink():
+        (store / "raw").mkdir(parents=True, exist_ok=True)
+    cards = "\n".join(p.read_text(encoding="utf-8") for p in sources.rglob("index.md"))
+    waiting = sorted(p.name for p in raw.iterdir() if not p.name.startswith((".", "_")) and p.name not in cards)
+    if waiting:
+        note += f"\n整理していない資料: {'、'.join(waiting)}（library/raw/）"
+    done = {p.stem for p in sources.iterdir()}
+    old = sorted(p.name for p in (store / "sources").iterdir() if p.stem not in done) if (store / "sources").is_dir() else []
+    if old:
+        note += f"\n前の版の形の資料: {'、'.join(old)}（{store}/sources）"
+    return f"{sources}（Markdown {sum(1 for _ in sources.rglob('*.md'))}件）{note}"
+
+
+def link_old_library(root):
+    """0.18.0 までのキットの教材。資料をGitに入れず、library/ ごとつなぐ。"""
     library = root / "library"
     store = FILES / repo_name(root) / "library"
     if library.is_symlink() and library.resolve() != store.resolve():

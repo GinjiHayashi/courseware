@@ -14,17 +14,18 @@ except ModuleNotFoundError:
     sys.exit("PyYAML がありません。python _kit/tools/setup_env.py を実行してください")
 
 REQUIRED = ["_quarto.yml", "index.qmd", "glossary.qmd", "CLAUDE.md", "_kit/tokens.json", "_plan/course.yml"]
-COURSE_STAGES = ["initialized", "sources", "ingest", "materials", "knowledge-map", "units", "libraries", "done"]
+COURSE_STAGES = ["initialized", "sources", "ingest", "plan", "done"]
 UNIT_STAGES = ["outline", "draft", "figures", "review", "done"]
 FIGURE_TYPES = ["svg", "js", "manim"]
 FIGURE_STATUSES = ["todo", "draft", "approved"]
 MATERIAL_USES = ["必ず入れる", "任意", "入れない"]
 PRIORITIES = ["高", "中", "低"]
 # 計画の資料と、それを作る段階、表の列
-MATERIALS = ("_plan/materials.md", "materials", ["ID", "素材", "出どころ", "扱い"])
-CONCEPTS = ("_plan/knowledge-map.md", "knowledge-map", ["ID", "概念", "説明", "前提"])
-CHAPTERS = ("_plan/units.md", "units", ["章", "説明"])
-UNITS = ("_plan/units.md", "units", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
+MATERIALS = ("_plan/materials.md", "plan", ["ID", "素材", "出どころ", "扱い"])
+CONCEPTS = ("_plan/knowledge-map.md", "plan", ["ID", "概念", "説明", "前提"])
+CHAPTERS = ("_plan/units.md", "plan", ["章", "説明"])
+UNITS = ("_plan/units.md", "plan", ["ID", "タイトル", "章", "狙い", "概念", "素材", "優先度"])
+POINTS_MAX = 8  # 1ページの「書くこと」の数の上限
 OUTLINE = ["節", "狙い", "素材", "図の候補"]
 PROPOSALS = ("_plan/proposals.md", "initialized", ["日付", "場所", "提案", "状態"])
 # 方針。ない教材（0.12.0 までに作ったもの）は、そのまま認める
@@ -33,7 +34,7 @@ BRIEF_ITEMS = ["読者", "目的", "扱う範囲", "前提とする知識"]
 PROPOSAL_STATES = ["未対応", "対応済み", "見送り"]
 # setup_env.py が入れるので、requirements.txt に書かないライブラリ
 PREINSTALLED = {"matplotlib"}
-LIBRARIES = ("_plan/libraries.md", "libraries", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
+LIBRARIES = ("_plan/libraries.md", "plan", ["ライブラリ", "用途", "使うユニット", "ライセンス"])
 
 # 素材のライセンス。ない教材（0.14.2 までに作ったもの）は、そのまま認める
 LICENSES = ("_plan/licenses.md", "initialized", ["素材", "種類", "ライセンス", "商用利用", "出典", "使う場所"])
@@ -143,7 +144,7 @@ class Checker:
         return [row for row in rows if len(row) == len(columns)]
 
     def plan(self, stage):
-        """棚卸し、知識マップ、ユニット一覧のつながりを調べる。"""
+        """素材の棚卸し、知識マップ、全体の計画のつながりを調べる。"""
         self.brief(stage)
         self.licenses(stage)
         materials = self.table(MATERIALS, stage, MATERIAL_ID)
@@ -151,7 +152,7 @@ class Checker:
         chapters = self.table(CHAPTERS, stage)
         units = self.table(UNITS, stage, UNIT_NAME)
         libraries = self.table(LIBRARIES, stage)
-        if libraries is not None and COURSE_STAGES.index(stage) > COURSE_STAGES.index("libraries"):
+        if libraries is not None and COURSE_STAGES.index(stage) > COURSE_STAGES.index("plan"):
             self.requirements(libraries)
         for row in self.table(PROPOSALS, stage) or []:
             self.choice(self.root / PROPOSALS[0], row, "状態", PROPOSAL_STATES, f"{row['日付']} の提案の")
@@ -169,9 +170,10 @@ class Checker:
                 self.add(path, f"前提が輪になっています：{' → '.join(loop)}")
         if units is not None:
             self.units(units, materials, concepts, chapters)
+            self.points(units, stage)
 
     def brief(self, stage):
-        """方針の4つの項目があり、棚卸しに進む前に決まっているかを調べる。"""
+        """方針の4つの項目があり、全体の計画に進む前に決まっているかを調べる。"""
         path = self.root / BRIEF[0]
         if not path.is_file():
             return
@@ -179,8 +181,8 @@ class Checker:
         for item in BRIEF_ITEMS:
             if item not in rows:
                 self.add(path, f"「{item}」の行がありません")
-            elif rows[item] == "未定" and COURSE_STAGES.index(stage) >= COURSE_STAGES.index("materials"):
-                self.add(path, f"「{item}」が未定です。棚卸しの前に決めてください")
+            elif rows[item] == "未定" and COURSE_STAGES.index(stage) >= COURSE_STAGES.index("plan"):
+                self.add(path, f"「{item}」が未定です。全体の計画の前に決めてください")
 
     def licenses(self, stage):
         """素材のライセンスの表と、外から持ってきた画像が表にあるかを調べる。"""
@@ -263,6 +265,24 @@ class Checker:
         for folder in folders(self.root / "lecture"):
             if folder.name not in listed:
                 self.add(path, f"lecture/{folder.name} が、ユニットの表にありません")
+
+    def points(self, units, stage):
+        """ページごとの「書くこと」が、表のすべてのユニットにあるかを調べる。"""
+        path = self.root / UNITS[0]
+        found = read_points(path.read_text(encoding="utf-8"))
+        if found is None:
+            if stage != "done":  # 0.18.0 までに計画を終えた教材は、そのまま認める
+                self.add(path, "「書くこと」の節がありません")
+            return
+        listed = [row["ID"] for row in units]
+        for name in found:
+            if name not in listed:
+                self.add(path, f"「書くこと」の「{name}」が、ユニットの表にありません")
+        for name in listed:
+            if not found.get(name):
+                self.add(path, f"{name} の「書くこと」がありません")
+            elif len(found[name]) > POINTS_MAX:
+                self.add(path, f"{name} の「書くこと」が{len(found[name])}個あります。{POINTS_MAX}個までにまとめるか、ページを分けてください")
 
     def unit(self, folder):
         if not UNIT_NAME.fullmatch(folder.name):
@@ -381,6 +401,15 @@ def read_table(text, columns):
         elif not all(re.fullmatch(r":?-+:?", cell) for cell in cells):
             rows.append(dict(zip(columns, cells)) if len(cells) == len(columns) else {columns[0]: cells[0]})
     return rows
+
+
+def read_points(text):
+    """「## 書くこと」の中を {ユニットのID: [書くこと]} にして返す。節がなければ None を返す。"""
+    part = re.search(r"^## 書くこと[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not part:
+        return None
+    blocks = re.split(r"^### +(\S+).*\n", part[1], flags=re.M)[1:]
+    return {name: re.findall(r"^- +(.+?)[ \t]*$", body, re.M) for name, body in zip(blocks[::2], blocks[1::2])}
 
 
 def split(text):

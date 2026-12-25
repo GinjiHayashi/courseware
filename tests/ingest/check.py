@@ -50,14 +50,39 @@ def make_pdf(path):
 def write_source(folder):
     (folder / "extracted").mkdir(parents=True)
     (folder / "index.md").write_text(
-        "# guide\n\n| ファイル | 内容 | 元のページ |\n| --- | --- | --- |\n"
-        "| extracted/01_a.md | はじめ | 1-2 |\n| extracted/02_b.md | 続き | 3、4 |\n", encoding="utf-8")
-    (folder / "extracted/01_a.md").write_text(
-        "<!-- page: 1 | src: p1 -->\n# A\n\nContainers isolate processes from **each other**\n\n```bash\ndocker run hello-world\n```\n\n"
-        "<!-- page: 2 | src: p2 -->\n\n| name | size | note |\n| --- | --- | --- |\n| alpine | 8 MB | small image |\n"
+        "# guide\n\n## 本文\n\n| ファイル | 内容 | 元の場所 |\n| --- | --- | --- |\n"
+        "| extracted/01_隔離.md | 隔離と大きさ | p1-2 |\n| extracted/02_保存.md | 保存 | p3、p4 |\n\n"
+        "## 省いたもの\n\n- なし\n\n## 要確認\n\n- なし\n", encoding="utf-8")
+    (folder / "extracted/01_隔離.md").write_text(
+        "# 隔離\n\n## プロセスの隔離\n\n<!-- src: p1 -->\n\ncontainers は processes を互いに分ける（isolate、each other）。\n\n"
+        "```bash\n## コードの中\ndocker run hello-world\n```\n\n"
+        "## 大きさ\n\n<!-- src: p2 -->\n\n| name | size | note |\n| --- | --- | --- |\n| alpine | 8 MB | small image |\n"
         "| debian | 120 MB | larger image |\n| ubuntu | 78 MB | common image |\n", encoding="utf-8")
-    (folder / "extracted/02_b.md").write_text(
-        "<!-- page: 3 | src: p3 -->\n# B\n\nVolumes keep data after removal\n\n<!-- page: ? | src: p4 -->\n\n> [図] 市松模様\n", encoding="utf-8")
+    (folder / "extracted/02_保存.md").write_text(
+        "# 保存\n\n## データの保存先\n\n<!-- src: p3-4 -->\n\nvolumes の data は、after removal でも keep される。\n\n> [図] 市松模様\n", encoding="utf-8")
+
+
+NOTE = """\
+コンテナ メモ
+
+ボリュームは消しても残る。上限は512MB
+たぶん docker volume prune で消える？
+"""
+NOTE_PAGE = """\
+# ボリューム
+
+## 残るデータ
+
+<!-- src: L1-3 -->
+
+コンテナを消しても、ボリュームの中身は残る。大きさの上限は512MB。
+
+## 消し方
+
+<!-- src: L4 -->
+
+メモの推測：`docker volume prune` で消える。
+"""
 
 
 def main():
@@ -79,17 +104,20 @@ def main():
         code, log = run("pdf_pages.py", pdf, "--pages", "9", "--out", work)
         report(code != 0 and "1から4まで" in log, "ないページを断る", log)
 
-        print("\n抜けの検査")
+        print("\n抜けの検査：PDF")
         write_source(source)
         code, log = run("check_ingest.py", source, work)
-        report(code == 0 and "必ず直す" not in log and "見つかりません" not in log and "4ページは文字がない" in log, "正しい書き起こしを受け付ける", log)
-        first, second, card = source / "extracted/01_a.md", source / "extracted/02_b.md", source / "index.md"
+        report(code == 0 and "必ず直す" not in log and "見つかりません" not in log and "p4 は文字がない" in log, "書き直した資料を受け付ける", log)
+        first, second, card = source / "extracted/01_隔離.md", source / "extracted/02_保存.md", source / "index.md"
         for label, path, old, new, words, wanted in (
-            ("ページの印の抜け", second, "<!-- page: 3 | src: p3 -->\n", "", "3ページの印", 1),
-            ("ページの順の入れ替わり", second, "src: p3", "src: p9", "ページの順が入れ替わって", 1),
-            ("資料カードにないファイル", card, "| extracted/02_b.md | 続き | 3、4 |\n", "", "index.md に extracted/02_b.md の行", 1),
-            ("資料カードのページの違い", card, "| 1-2 |", "| 1 |", "元のページが、本文の印と合いません", 1),
-            ("本文の抜け", second, "Volumes keep data after removal", "", "「Volumes keep data after removal」が見つかりません", 0),
+            ("元の場所の抜け", first, "<!-- src: p2 -->\n\n", "", "「## 大きさ」の下に、元の場所がありません", 1),
+            ("どこにもないページ", second, "p3-4", "p3", "p4 が、どの見出しにもありません", 1),
+            ("範囲にないページ", second, "p3-4", "p3-5", "p5 は、渡された範囲にありません", 1),
+            ("読めない書き方", second, "p3-4", "3ページ", "元の場所「3ページ」を読めません", 1),
+            ("資料カードにないファイル", card, "| extracted/02_保存.md | 保存 | p3、p4 |\n", "", "index.md に extracted/02_保存.md の行", 1),
+            ("資料カードの場所の違い", card, "| p1-2 |", "| p1 |", "元の場所が、本文と合いません", 1),
+            ("省いたものの節がない", card, "## 省いたもの", "## メモ", "「省いたもの」の節がありません", 1),
+            ("用語の抜け", second, "volumes の data は", "保存先の中身は", "p3: 用語「Volumes」「data」が見つかりません", 0),
             ("コマンドの記号の違い", first, "run hello-world", "run hello_world", "コマンド「docker run hello-world」が、記号まで", 0),
             ("表の数値の違い", first, "| 120 MB |", "| 12 MB |", "数値「120」が見つかりません", 0),
         ):
@@ -99,6 +127,56 @@ def main():
             code, log = run("check_ingest.py", source, work)
             report(code == wanted and words in log, f"{label}を見つける", log)
             path.write_text(before, encoding="utf-8")
+        second.write_text(second.read_text(encoding="utf-8").replace("p3-4", "p3"), encoding="utf-8")
+        card.write_text(card.read_text(encoding="utf-8").replace("| p3、p4 |", "| p3 |").replace("もの\n\n- なし", "もの\n\n- p4：飾りの模様"), encoding="utf-8")
+        code, log = run("check_ingest.py", source, work)
+        report(code == 0, "わざと省いたページは、理由があれば受け付ける", log)
+
+        print("\n抜けの検査：メモ")
+        note, memo = tmp / "memo.md", tmp / "sources/memo"
+        note.write_text(NOTE, encoding="utf-8")
+        (memo / "extracted").mkdir(parents=True)
+        page = memo / "extracted/01_ボリューム.md"
+        page.write_text(NOTE_PAGE, encoding="utf-8")
+        (memo / "index.md").write_text("| extracted/01_ボリューム.md | 残り方と消し方 | L1-4 |\n\n## 省いたもの\n\n- なし\n\n## 要確認\n\n- なし\n", encoding="utf-8")
+        code, log = run("check_ingest.py", memo, note)
+        report(code == 0 and "確かめる" not in log, "行で元の場所を示せる", log)
+        page.write_text(NOTE_PAGE.replace("L1-3", "L1").replace("512", "51"), encoding="utf-8")
+        code, log = run("check_ingest.py", memo, note)
+        report(code == 1 and "L3 が、どの見出しにも" in log, "割り当てていない行を見つける", log)
+        other = tmp / "todo.txt"
+        other.write_text("ログは90日で消す\n", encoding="utf-8")
+        page.write_text(NOTE_PAGE.replace("L1-3", "memo.md L1-3、todo.txt L1").replace("L4", "memo.md L4") + "\nログは90日で消す。\n", encoding="utf-8")
+        (memo / "index.md").write_text((memo / "index.md").read_text(encoding="utf-8").replace("| L1-4 |", "| memo.md L1-4、todo.txt L1 |"), encoding="utf-8")
+        code, log = run("check_ingest.py", memo, note, other)
+        report(code == 0 and "確かめる" not in log, "2つの資料を1つにまとめられる", log)
+
+        print("\n同じ文の検査")
+        course = tmp / "course"
+        long = "コンテナを削除すると、書き込み用のレイヤーに保存したデータも一緒に失われるため、残したいデータはボリュームに保存します"
+        for name, text in {"library/raw/_text/book/001.txt": "前書き\n" + long[:30] + "\n  " + long[30:] + "。\n", "library/raw/_sources/x.md": "別の" * 40,
+                           "lecture/01-a/index.qmd": f"---\ntitle: A\n---\n\n## 節\n\n**コンテナ**を削除すると{long[9:]}。\n",
+                           "lecture/01-a/_notes/x.md": long, "library/sources/book/extracted/01.md": f"> {long}\n\n```text\n{long}\n```\n\n短く写した「残したいデータはボリュームに保存します」\n",
+                           "glossary.qmd": "別の" * 40}.items():
+            path = course / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        tool = [sys.executable, "-B", str(SCRIPTS.parents[2] / "kit/tools/check_copy.py")]
+        log = subprocess.run(tool, cwd=course, capture_output=True, text=True).stdout
+        report("lecture/01-a/index.qmd:7:" in log and "「book」と同じ" in log and "1か所あります" in log, "ページの長い写しだけを見つけ、引用とコードは数えない", log)
+        (course / "lecture/01-a/index.qmd").write_text("データは、コンテナと一緒に消えます。\n", encoding="utf-8")
+        log = subprocess.run(tool, cwd=course, capture_output=True, text=True).stdout
+        report("同じ文が続くところはありません" in log, "書き直した文は知らせない", log)
+        names = ["containerd を使う実行環境", "ネットワークファイアウォールの設定", "ストレージドライバーの一覧表"]
+        (course / "library/raw/_text/book/002.txt").write_text("\n".join(f"• {n}" for n in names), encoding="utf-8")
+        listed = course / "library/sources/book/extracted/02.md"
+        for text in ("".join(f"- {n}\n" for n in names), "| 名前 | 用途 |\n| --- | --- |\n" + "| " + " | ".join(names) + " |\n"):
+            listed.write_text(text, encoding="utf-8")
+            log = subprocess.run(tool, cwd=course, capture_output=True, text=True).stdout
+            report("同じ文が続くところはありません" in log, "名前を並べただけの一覧と表は知らせない", log)
+        listed.write_text(f"| 説明 |\n| --- |\n| {long} |\n", encoding="utf-8")
+        log = subprocess.run(tool, cwd=course, capture_output=True, text=True).stdout
+        report("02.md:3:" in log, "表のマスの中の、長い写しは見つける", log)
 
     print(f"\n{len(failures)}件の不合格: {failures}" if failures else "\nすべて合格しました")
     sys.exit(bool(failures))

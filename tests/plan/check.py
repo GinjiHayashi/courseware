@@ -49,6 +49,21 @@ UNITS = """\
 | 01-ip | IPの役割 | IPとアドレス | IPを説明できる | C1、C2 | M1、M2 | 高 |
 | 02-port | ポートとソケット | TCP | ポートを見分けられる | C3、C4 | M3 | 中 |
 | 03-tcp | TCPのつながり | TCP | TCPを説明できる | C5、C6 | — | 高 |
+
+## 書くこと
+
+### 01-ip
+
+- IPが運ぶもの
+- アドレスの読み方
+
+### 02-port
+
+- ポート番号の役割
+
+### 03-tcp
+
+- つながりの始まりと終わり
 """
 
 
@@ -91,7 +106,7 @@ def main():
         report(code == 0, "作れる", page)
         report(page.count("```{mermaid}") == 2, "章ごとに知識マップがある")
         report(page.count('class="plan-card"') == 3, "ユニットごとにカードがある")
-        cards = "".join(re.findall(r'<div class="plan-card">.*?</div>\n</div>', page, re.S))
+        cards = "".join(re.findall(r'<div class="plan-card">.*?</dl>\n</div>', page, re.S))
         report(not re.search(r"\b[MC]\d+\b", cards), "カードの中は ID ではなく名前", cards[:300])
         report('<span class="plan-tag must">IPの役割</span>' in page and '<span class="plan-tag">アドレスの長さ</span>' in page,
                "必ず入れる素材を強調する")
@@ -99,6 +114,10 @@ def main():
                          r"<span class=\"plan-priority p-中\">優先度 中</span>", page) is not None,
                "1行目にタイトル、2行目に ID と優先度")
         report("<dt>先に学ぶユニット</dt><dd>IPの役割</dd>" in page, "先に学ぶユニットを、前提からたどる")
+        report("<ul><li>IPが運ぶもの</li><li>アドレスの読み方</li></ul>" in cards and "<dt>資料</dt><dd>ip</dd>" in cards, "書くことと、使う資料を載せる", cards[:600])
+        text = subprocess.run([sys.executable, "_kit/tools/build_plan.py", "--text"], cwd=work, capture_output=True, text=True).stdout
+        report("### 2. ポートとソケット\n\n狙い：ポートを見分けられる\n\n- ポート番号の役割\n\n資料：tcp\n" in text and "入れない内容：使わない話" in text
+               and not re.search(r"\b[MC]\d+\b", text), "会話で見せる箇条書きの計画を、IDなしで出す", text)
         report("IPアドレス（前の章）" in page, "ほかの章の前提を、点線の箱で示す")
         left = page.split("## どこにも入らない素材")[1].split("## 入れない素材")
         report("割り当て忘れ" in left[0] and "使わない話" in left[1] and "使わない話" not in left[0],

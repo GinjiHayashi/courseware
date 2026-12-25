@@ -150,6 +150,7 @@ main .plan-meta { display: flex; align-items: center; gap: .5rem; margin-bottom:
 main .plan-priority { padding: 0 .55rem; border-radius: 1rem; font-size: .75rem; color: $kit-color-on-accent; background: $kit-color-accent; }
 main .plan-priority.p-中, main .plan-priority.p-低 { color: $kit-color-text; background: $kit-color-accent-line; }
 main .plan-card p { margin: .2rem 0 .5rem; font-size: .875rem; }
+main .plan-card ul { margin: 0 0 .5rem; padding-left: 1.2rem; font-size: .875rem; }
 main .plan-card dl { margin: 0; font-size: .8125rem; }
 main .plan-card dt { margin-top: .4rem; font-weight: 400; color: $kit-color-subtle; }
 main .plan-card dd { margin: 0; }

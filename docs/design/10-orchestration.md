@@ -20,7 +20,7 @@ figures:
 ```yaml
 # _plan/course.yml
 title: ネットワーク基礎
-stage: sources   # initialized → sources → ingest → materials → knowledge-map → units → libraries → done
+stage: sources   # initialized → sources → ingest → plan → done
 ```
 
 2つのファイルの書式は `_kit/tools/check_contract.py` で検査します。図の節と見出しの照合は本文を書き終えた `figures` から行います。それより前は、まだ作っていないことがあるためです。

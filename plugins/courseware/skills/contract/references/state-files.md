@@ -14,12 +14,9 @@ stage: sources
 | `stage` | 段階 |
 | --- | --- |
 | `initialized` | 初期化が済んだ |
-| `sources` | 素材集め |
-| `ingest` | 取り込み |
-| `materials` | 棚卸し |
-| `knowledge-map` | 知識マップ |
-| `units` | ユニット一覧 |
-| `libraries` | ライブラリの整理 |
+| `sources` | 資料を入れる |
+| `ingest` | 資料の整理 |
+| `plan` | 全体の計画 |
 | `done` | 計画が済んだ。ユニットの制作に進む |
 
 ## `lecture/<ユニット>/_unit.yml`（ユニット）
@@ -63,7 +60,7 @@ figures:
 
 ## `_plan/brief.md`（方針）
 
-4つの行は、名前も順序も変えません。決まっていない項目は「未定」と書き、棚卸しの前にすべて決めます。
+4つの行は、名前も順序も変えません。決まっていない項目は「未定」と書き、全体の計画の前にすべて決めます。
 
 ```markdown
 # 方針
@@ -78,7 +75,7 @@ figures:
 
 ## 計画の資料（`_plan/`）
 
-棚卸し、知識マップ、ユニット一覧、ライブラリの一覧、素材のライセンス（`licenses.md`）、提案（`proposals.md`）と、ユニットの構成（`_notes/outline.md`）は、決まった列の表で書きます。列の名前と順序を変えると、検査で読めません。書式と作り方は `courseware:outline` スキルにあります。`licenses.md` は `courseware:licensing` にあります。
+素材の棚卸し（`materials.md`）、知識マップ（`knowledge-map.md`）、全体の計画（`units.md`）、ライブラリの一覧（`libraries.md`）、素材のライセンス（`licenses.md`）、提案（`proposals.md`）と、ユニットの構成（`_notes/outline.md`）は、決まった列の表で書きます。列の名前と順序を変えると、検査で読めません。`units.md` には、表のほかに、ページごとの「書くこと」の箇条書きがあります。書式と作り方は `courseware:outline` スキルにあります。`licenses.md` は `courseware:licensing` にあります。
 
 ## 検査の時期
 

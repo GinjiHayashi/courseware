@@ -28,6 +28,8 @@ user-invocable: false
 
 ## 残し方
 
+調査の結果ははじめから整理された形で書くので、`library/raw/` を通さず、直接 `library/sources/` に置きます。ファイルをダウンロードして使うときだけ、`library/raw/` に置いて `courseware:ingest` の流れで整理します。
+
 `library/sources/<調査の名前>/` に、資料カード（`index.md`）と、問いごとのファイル（`extracted/<2桁の番号>_<短い名前>.md`）を置きます。
 
 ```markdown
@@ -39,7 +41,7 @@ user-invocable: false
 
 ## 根拠
 
-> （出典のページに書かれている文。長いときは必要な部分だけ）[1]
+> （出典のページに書かれている文。答えの根拠になる部分だけ）[1]
 
 ## 食い違いと、わからなかったこと
 
