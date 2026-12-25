@@ -3,6 +3,7 @@
 使い方: python tests/pages/check.py
 """
 
+import functools
 import http.server
 import re
 import shutil
@@ -281,14 +282,50 @@ def check_video(base, tmp):
     replace(work / PAGE, "::: {#fig-f1}", "::: {#fig-f1 .video}")
     code, log = pages(work)
     must = group(log, MUST)
-    report(code == 1 and "type を manim に" in must and "assets/F1.json）がありません" in must, "種類の違いと、場面の説明がないこと", log)
+    report(code == 1 and "type を manim に" in must and "assets/F1.json）がありません" in must, "種類の違いと、再生の情報がないこと", log)
     replace(work / "lecture/01-dns/_unit.yml", "type: svg, status: approved", "type: manim, status: approved")
     (assets / "F1.json").write_text('{"duration": 2, "scenes": [{"time": 0, "text": "1つ目"}, {"time": 1, "text": "2つ目"}]}', encoding="utf-8")
     code, log = pages(work)
     report(code == 0 and "問題はありません" in log, "正しく置いた動画は、再生でき、何も言わない", log)
+    (assets / "F1.json").write_text('{"duration": 2, "loop": true, "scenes": []}', encoding="utf-8")
+    code, log = pages(work)
+    report(code == 0 and "問題はありません" in log, "動きだけの動画も、何も言わない", log)
+    motion(work / "_site")
     (assets / "F1-light.mp4").write_bytes(b"broken")
     code, log = pages(work)
     report(code == 1 and "fig-f1 を再生できません" in group(log, MUST), "壊れた動画", log)
+
+
+def motion(site):
+    """動きだけの動画が、画面に入ると始まり、止めるボタンで止まることを確かめる。"""
+    from playwright.sync_api import sync_playwright
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=site))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as tool:
+        browser = tool.chromium.launch()
+        for reduced in (False, True):
+            page = browser.new_page(reduced_motion="reduce" if reduced else "no-preference")
+            page.goto(f"http://127.0.0.1:{server.server_port}/lecture/01-dns/index.html")
+            video = page.locator("#fig-f1 video")
+            video.scroll_into_view_if_needed()
+            page.wait_for_timeout(700)
+            paused = video.evaluate("v => v.paused")
+            if reduced:
+                report(paused, "動きを減らす設定では、自動で始まらない")
+                continue
+            report(not paused and video.evaluate("v => v.loop && !v.controls"), "画面に入ると、自動で始まって繰り返す")
+            page.click('#fig-f1 button[aria-label="一時停止"]')
+            page.evaluate("scrollTo(0, 0)")
+            video.scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            report(video.evaluate("v => v.paused"), "止めたあとは、画面に入り直しても始まらない")
+        browser.close()
+    server.shutdown()
 
 
 def check_external(base, tmp):

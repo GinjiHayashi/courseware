@@ -253,6 +253,23 @@ def check_video(work):
     for path in work.glob("lecture/02-*"):
         shutil.rmtree(path)
 
+    # 「場面の説明」がなければ、動きだけの動画になる
+    place = work / "lecture/03-motion/_figures/F2"
+    place.mkdir(parents=True)
+    (place / "brief.md").write_text(VIDEO_BRIEF.split("## 場面の説明")[0], encoding="utf-8")
+    motion = VIDEO.replace("        self.scene()\n", "")
+    for label, text, code, message in (
+        ("動きだけの動画と数式", motion + '        self.play(FadeIn(self.formula(r"\\sigma(W\\boldsymbol{x})", 300, 280)))\n', 0, "動きだけ"),
+        ("動きだけの動画の余白", motion.replace("RIGHT * 0.5", "RIGHT * 2.3"), 1, "秒: 部品が画面の端に近すぎます"),
+        ("動きだけの動画での scene()", VIDEO, 1, "数をそろえてください"),
+    ):
+        (place / "F2.py").write_text(text, encoding="utf-8")
+        r = run(work / "_kit/tools/render_video.py", "lecture/03-motion", "F2", "--draft", cwd=work)
+        report(r.returncode == code and message in r.stdout, f"{label}（{message}）", r.stdout + r.stderr)
+    info = json.loads((Path(tempfile.gettempdir()) / "courseware-video/03-motion/main/F2.json").read_text(encoding="utf-8"))
+    report(info["loop"] is True and info["scenes"] == [], "動きだけの動画は、繰り返す指定になる", info)
+    shutil.rmtree(place.parents[1])
+
     chosen = folder / "candidates/b"
     chosen.mkdir(parents=True)
     (chosen / "F2.py").write_text(VIDEO.replace("イメージ", "案b"), encoding="utf-8")

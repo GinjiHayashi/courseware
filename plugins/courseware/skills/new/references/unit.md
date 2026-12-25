@@ -91,7 +91,7 @@
 ### 指示書
 
 1. `_notes/outline.md` の「図の候補」を読む。ページの上から順に `F1`、`F2` と名付ける。種類は、svg（構成図とグラフ）、js（コマ送り）、manim（動画）の3つ
-2. 図ごとに、`${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` をもとに `lecture/<ID>/_figures/<図ID>/brief.md` を書く。必ず含める情報は、その節の本文と資料から取る。本文にない事実は足さない。配置や表現、図の形は指定しない。コマ送りでは「コマの説明」、動画では「場面の説明」も書き、`yomiyasu:yomiyasu` で整える。この文は、ページにそのまま表示される
+2. 図ごとに、`${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` をもとに `lecture/<ID>/_figures/<図ID>/brief.md` を書く。必ず含める情報は、その節の本文と資料から取る。本文にない事実は足さない。配置や表現、図の形は指定しない。コマ送りでは「コマの説明」、説明の付く動画では「場面の説明」も書き、`yomiyasu:yomiyasu` で整える。この文は、ページにそのまま表示される。動きだけの動画では「場面の説明」の節を消す
 3. `_unit.yml` の `figures` に、図ごとに `{ id: F1, type: svg, status: todo, section: <節の見出し> }` を足す。コマ送りは `type: js`、動画は `type: manim` にする
 4. 図の候補がなければ、そう伝えて `stage` を `review` にし、`content: <タイトル>の図解を終える` でコミットして止まる
 5. 指示書をまとめて示し、「この指示書で図を作ってよいですか」と尋ねて止まる

@@ -59,10 +59,10 @@
 
 ## 図の追加
 
-`courseware:figure-static` と `courseware:design-system` を読み込んでから進めます。種類は、静的な図（`svg`）、コマ送り（`js`）、動画（`manim`）の3つです。手順や計算を1つずつ追わせたいときはコマ送り、変化の途中を見せたいときは動画にします。迷ったら静的な図にします。
+`courseware:figure-static` と `courseware:design-system` を読み込んでから進めます。種類は、静的な図（`svg`）、コマ送り（`js`）、動画（`manim`）の3つです。手順や計算を1つずつ追わせたいときはコマ送り、変化の途中を見せたいときは動画にします。動画は、動きだけを見せる短いものを基本にし、説明は本文に書きます。迷ったら静的な図にします。
 
 1. 図IDは、そのユニットで使っていない次の番号にする（F3 まであれば F4）。ページの図の番号は表示のときに振られるので、ほかの図のIDは変えない
-2. `${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` を写して、`_figures/<図ID>/brief.md` に指示書を書く。中身は依頼と、その節の本文と `library/sources/` から取る。コマ送りの「コマの説明」と動画の「場面の説明」は `yomiyasu:yomiyasu` で整える
+2. `${CLAUDE_SKILL_DIR}/../../templates/figure/brief.md` を写して、`_figures/<図ID>/brief.md` に指示書を書く。中身は依頼と、その節の本文と `library/sources/` から取る。コマ送りの「コマの説明」と、説明の付く動画の「場面の説明」は `yomiyasu:yomiyasu` で整える
 3. `_unit.yml` の `figures` に `{ id, type: svg, status: todo, section }`（コマ送りは `type: js`、動画は `type: manim`）を足す
 4. 指示書を示し、「この指示書で図を作ってよいですか」と尋ねて止まる。この確認は、2の確認とまとめてよい
 5. 作図役に頼む。`git status --short` で、変わったのが `_figures/<図ID>/` と、`assets/` のその図のファイルと、`_unit.yml` だけかを確かめる

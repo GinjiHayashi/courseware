@@ -1,15 +1,16 @@
 """動画（Manim）を書き出して、読みやすさを調べる。
 
-原稿は _figures/<図ID>/<図ID>.py、場面の説明は _figures/<図ID>/brief.md の「場面の説明」から読む。
+原稿は _figures/<図ID>/<図ID>.py。_figures/<図ID>/brief.md に「場面の説明」があれば、説明の付く動画になる。
+なければ、動きだけを見せる短い動画になり、ページでは操作しなくても繰り返し再生される。
 
 使い方（教材のルートで実行する）:
-  python _kit/tools/render_video.py lecture/01-ip F2 --draft … 下見。小さく粗い動画と、全場面を並べた画像だけを作る
+  python _kit/tools/render_video.py lecture/01-ip F2 --draft … 下見。小さく粗い動画と、途中の画面を並べた画像だけを作る
   python _kit/tools/render_video.py lecture/01-ip F2         … ライト用の1案目を、本番の画質で assets/ に書き出す
   python _kit/tools/render_video.py lecture/01-ip F2 --candidate a [--draft] … 案 a を、案のフォルダに書き出す
 
 ライト用だけを書き出す。確定とダーク用は pick_figure.py で行う。
-作るもの: <図ID>-light.mp4、<図ID>-light.png（再生する前に見える、最後の場面の画像）、<図ID>.json（場面の時刻と説明）、
-<図ID>-sheet.png（全場面の終わりを並べた画像。assets/ には置かず、保存先を表示する）
+作るもの: <図ID>-light.mp4、<図ID>-light.png（再生する前に見える、最後の画像）、<図ID>.json（場面の時刻と説明）、
+<図ID>-sheet.png（途中の画面を並べた画像。assets/ には置かず、保存先を表示する）
 直すところがあれば、終了コード1を返す。
 """
 
@@ -25,7 +26,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 MANIM = Path("/opt/courseware-manim/bin/python")  # setup_env.py --manim が入れる場所
-SECONDS_MAX = 60
+SECONDS_MAX, MOTION_MAX = 60, 20  # 説明の付く動画と、動きだけの動画
 SIZE_MAX = 8 * 2**20
 
 
@@ -53,8 +54,6 @@ def render(script, brief, name, mode, out, draft=False):
     if not (KIT / "palette.json").exists():
         sys.exit("_kit/palette.json がありません。先に python _kit/tools/build_theme.py を実行してください")
     words = captions(brief)
-    if not words:
-        sys.exit(f"{brief} に「## 場面の説明」の番号付きの一覧がありません")
     out.mkdir(parents=True, exist_ok=True)
     video = out / f"{name}-{mode}.mp4"
     with tempfile.TemporaryDirectory() as temp:
@@ -68,35 +67,41 @@ def render(script, brief, name, mode, out, draft=False):
         info = json.loads(result.stdout.strip().splitlines()[-1])
         shutil.copy2(made, video)
     problems = info["problems"]
-    if info["duration"] > SECONDS_MAX:
-        problems.append(f"動画が{info['duration']:.0f}秒あります（{SECONDS_MAX}秒以下）。場面を減らすか、動画を分けてください")
+    limit = SECONDS_MAX if words else MOTION_MAX
+    if info["duration"] > limit:
+        problems.append(f"動画が{info['duration']:.0f}秒あります（{limit}秒以下）。見せる動きを減らすか、動画を分けてください")
     size = video.stat().st_size
     if size > SIZE_MAX:
         problems.append(f"動画が{size / 2**20:.1f}MBあります（{SIZE_MAX // 2**20}MB以下）")
     still(video, info["duration"] - 0.2, out / f"{name}-{mode}.png")
     scenes = [{"time": t, "text": w} for t, w in zip(info["starts"], words)]
-    (out / f"{name}.json").write_text(json.dumps({"duration": info["duration"], "scenes": scenes}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return problems, f"{info['duration']:.1f}秒、{len(scenes)}場面、{size / 1024:.0f}KB", info
+    (out / f"{name}.json").write_text(json.dumps({"duration": info["duration"], "loop": not words, "scenes": scenes}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return problems, f"{info['duration']:.1f}秒、{f'{len(scenes)}場面' if words else '動きだけ'}、{size / 1024:.0f}KB", info
 
 
 def sheet(video, info, words, output):
-    """場面ごとに、途中と終わりの2コマを並べた画像を作る。"""
+    """場面ごとに途中と終わりの2コマを、動きだけの動画では等間隔の12コマを、並べた画像を作る。"""
     import base64
     import html
 
     from playwright.sync_api import sync_playwright
 
+    parts = [(start, [start + (end - start) * 0.35, end - 0.15], f"<b>場面{n}</b>（{start:.1f}秒から）　{html.escape(text).replace('`', '')}")
+             for n, (start, end, text) in enumerate(zip(info["starts"], info["ends"], words), 1)]
+    if not words:
+        times = [(info["duration"] - 0.2) * k / 11 for k in range(12)]
+        parts = [(times[k], times[k:k + 3], "　".join(f"{t:.1f}秒" for t in times[k:k + 3])) for k in range(0, 12, 3)]
     cells = []
     with tempfile.TemporaryDirectory() as temp:
-        for n, (start, end, text) in enumerate(zip(info["starts"], info["ends"], words), 1):
+        for _, seconds, title in parts:
             images = []
-            for second in (start + (end - start) * 0.35, end - 0.15):
-                shot = Path(temp) / f"{n}-{second:.2f}.png"
+            for second in seconds:
+                shot = Path(temp) / f"{second:.2f}.png"
                 still(video, second, shot, 640)
                 images.append(f'<img src="data:image/png;base64,{base64.b64encode(shot.read_bytes()).decode()}">')
-            cells.append(f"<p><b>場面{n}</b>（{start:.1f}秒から）　{html.escape(text).replace('`', '')}</p><div>{''.join(images)}</div>")
+            cells.append(f"<p>{title}</p><div>{''.join(images)}</div>")
     page_html = ('<style>body{margin:20px;font:15px/1.6 "Noto Sans JP";width:1000px}div{display:flex;gap:12px}p{margin:14px 0 6px}'
-                 'img{width:494px;outline:1px solid #8886}</style>' + "".join(cells))
+                 'img{flex:1;min-width:0;outline:1px solid #8886}</style>' + "".join(cells))
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(viewport={"width": 1040, "height": 900})

@@ -6,7 +6,7 @@
 - 図に使うアイコンの素材集（一般のアイコンと製品のロゴ）
 - Python のライブラリ（検査と作図に使うもの、教材の requirements.txt に書いたもの）
 - 画面の検査に使う Playwright。ブラウザーが用意されている環境では、それに合う版を入れる
-- --manim を付けたときだけ、動画を作る Manim（約40秒かかり、400MBほど使うため）
+- --manim を付けたときだけ、動画を作る Manim と、数式を描く LaTeX（約1分かかり、450MBほど使うため）
 
 プロジェクトのスレッドは、始まるたびに作業場所が新しくなるので、作業の前に毎回実行する。
 Pythonの標準ライブラリだけで動く。版を変えるときは、下の定数とチェックサムを一緒に直す。
@@ -138,12 +138,14 @@ def install_icons(name):
 
 
 def manim_ready():
-    return (MANIM_DIR / f"VERSION-{MANIM}").is_file() and bool(shutil.which("ffmpeg"))
+    return (MANIM_DIR / f"VERSION-{MANIM}").is_file() and all(map(shutil.which, ("ffmpeg", "latex", "dvisvgm")))
 
 
 def install_manim():
     """文字を描く部品（Pango）は配布物に入っていないので、開発用のファイルから作る。"""
     system = [] if shutil.which("ffmpeg") else ["ffmpeg"]
+    system += [] if shutil.which("latex") else ["texlive-latex-base"]
+    system += [] if shutil.which("dvisvgm") else ["dvisvgm"]
     if not shutil.which("gcc"):
         system.append("build-essential")
     if not shutil.which("pkg-config") or subprocess.run(["pkg-config", "--exists", "pangocairo"]).returncode:
@@ -153,6 +155,8 @@ def install_manim():
             raise RuntimeError(f"この環境には自動で入れられません。次を入れてから、もう一度実行してください：{' '.join(system)}")
         run("apt-get", "update", "-qq")
         run("apt-get", "install", "-y", "-qq", "--no-install-recommends", *system)
+    if (MANIM_DIR / f"VERSION-{MANIM}").is_file():
+        return
     shutil.rmtree(MANIM_DIR, ignore_errors=True)
     run(sys.executable, "-m", "venv", MANIM_DIR)
     run(MANIM_DIR / "bin/python", "-m", "pip", "install", "--quiet", "--disable-pip-version-check", f"manim=={MANIM}")

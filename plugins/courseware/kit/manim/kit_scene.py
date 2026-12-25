@@ -12,6 +12,8 @@
             self.scene()                     # 前の説明を読む時間を待ってから、2つ目の場面へ
             self.play(box.animate.shift(RIGHT))
 
+指示書に「場面の説明」がない原稿は、動きだけを見せる短い動画になる。scene() を呼ばずに、動きだけを書く。
+
 座標は、左上が (0, 0)、右下が (640, 360) の px で書く。ページでも、この大きさで見える。
 
 実行は _kit/tools/render_video.py が行う。直接は呼ばない。
@@ -57,8 +59,13 @@ def reading(words):
     return max(2.0, 0.8 + len(words.replace("`", "")) * 0.09)
 
 
+# 書体を足さない、小さな LaTeX でも動く書き出し方。文字の形と余白は、Manim が測り直す
+TEX = TexTemplate(documentclass=r"\documentclass{article}", preamble=r"\usepackage{amsmath}\usepackage{amssymb}\pagestyle{empty}")
+FORMULA = 1.063  # MathTex の font_size を、text() の数字の高さにそろえる倍率
+
+
 class KitScene(Scene):
-    captions = []  # 指示書の「場面の説明」。render_video.py が渡す
+    captions = []  # 指示書の「場面の説明」。render_video.py が渡す。空なら、動きだけの動画
     icons = None  # 原稿と同じフォルダの icons/
 
     def setup(self):
@@ -72,6 +79,14 @@ class KitScene(Scene):
         made = Text(words, font=FONTS["mono" if mono else "sans"], weight=BOLD if bold else NORMAL,
                     font_size=size * 7.2, color=color(fill)).scale(0.1)
         made.kit_text, made.kit_size, made.kit_height = words, size, made.height
+        made.move_to(at(x, y))
+        return made.align_to(at(x, y), {"left": LEFT, "right": RIGHT, "center": ORIGIN}[align])
+
+    def formula(self, tex, x, y, size=24, fill="ink", align="center"):
+        """LaTeX の数式。size は、text() の数字と同じ大きさに見える値。tex をリストにすると、部分ごとに動かせる。"""
+        parts = [tex] if isinstance(tex, str) else tex
+        made = MathTex(*parts, tex_template=TEX, color=color(fill), font_size=size * FORMULA)
+        made.kit_text, made.kit_size, made.kit_height = "".join(parts), size, made.height
         made.move_to(at(x, y))
         return made.align_to(at(x, y), {"left": LEFT, "right": RIGHT, "center": ORIGIN}[align])
 
@@ -121,24 +136,32 @@ class KitScene(Scene):
         words = self.captions[n - 1] if n <= len(self.captions) else ""
         rest = self.started[-1] + reading(words) - self.renderer.time
         self.wait(max(0.6, rest))
-        self.measure(n)
+        self.measure(f"場面{n}")
+
+    def play(self, *args, **kwargs):
+        super().play(*args, **kwargs)
+        if not self.captions:  # 場面の区切りがないので、動きが止まるたびに測る
+            self.measure(f"{self.renderer.time:.1f}秒")
 
     def tear_down(self):
-        self.finish_scene()
+        if self.captions or self.started:
+            self.finish_scene()
+        else:
+            self.wait(1.2)  # 結果を見せてから、初めに戻る
         if len(self.started) != len(self.captions):
-            self.problems.append(f"scene() が{len(self.started)}回、指示書の「場面の説明」が{len(self.captions)}個です。数をそろえてください")
+            self.problems.append(("", f"scene() が{len(self.started)}回、指示書の「場面の説明」が{len(self.captions)}個です。数をそろえてください"))
 
-    def measure(self, n):
-        """場面の終わりに見えている部品を測る。"""
+    def measure(self, place):
+        """今見えている部品を測る。place は、指摘に添える場所。"""
         texts, parts = [], []
         for top in self.mobjects:
             for m in top.get_family():
                 if getattr(m, "kit_text", None) is not None and any(s.get_fill_opacity() > 0.05 for s in m.get_family() if len(s.points)):
                     texts.append(m)
-                elif len(m.points) and max(m.get_fill_opacity(), m.get_stroke_opacity() if m.get_stroke_width() else 0) > 0.05:
+                elif isinstance(m, VMobject) and len(m.points) and max(m.get_fill_opacity(), m.get_stroke_opacity() if m.get_stroke_width() else 0) > 0.05:
                     parts.append(m)
         allowed = {c.lower() for c in TABLE.values()} | {BACKGROUND[MODE]}
-        say = lambda line: self.problems.append(f"場面{n}: {line}")
+        say = lambda line: self.problems.append((place, line))
         for m in {id(m): m for m in parts}.values():
             used = {m.get_fill_color().to_hex().lower()} if m.get_fill_opacity() > 0.05 else set()
             if m.get_stroke_width() and m.get_stroke_opacity() > 0.05:
@@ -167,10 +190,9 @@ class KitScene(Scene):
 def gather(problems):
     """同じ指摘は、出た場面をまとめて1行にする。"""
     where = {}
-    for line in problems:
-        place, _, words = line.partition(": ") if line.startswith("場面") else ("", "", line)
+    for place, words in problems:
         where.setdefault(words, {})[place] = True
-    return [(f"{'、'.join(list(p)[:3])}{f' など{len(p)}場面' if len(p) > 3 else ''}: " if any(p) else "") + words for words, p in where.items()]
+    return [(f"{'、'.join(list(p)[:3])}{f' など{len(p)}か所' if len(p) > 3 else ''}: " if any(p) else "") + words for words, p in where.items()]
 
 
 def main():

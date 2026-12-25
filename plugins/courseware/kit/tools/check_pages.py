@@ -240,7 +240,7 @@ class Checker:
             self.add(self.must, path, line, f"図 {name} に説明がありません。画像の下の段落に、図で伝えたいことを1文で書いてください")
 
     def video(self, path, frame, name, listed):
-        """動画の枠に、動画へのリンクと、場面の説明のファイルがあるかを調べる。"""
+        """動画の枠に、動画へのリンクと、再生の情報のファイルがあるかを調べる。"""
         line, kind = frame["line"], listed.get(name, {}).get("type")
         if frame["video"] != (kind == "manim") and name in listed:
             self.add(self.must, path, line, f"図 {name} の枠の .video と、_unit.yml の type が合いません。動画なら、枠に .video を付け、type を manim にしてください")
@@ -250,7 +250,7 @@ class Checker:
             if f"assets/{name}-{mode}.mp4" not in frame["links"]:
                 self.add(self.must, path, line, f"動画 {name} の{mode}用の画像を、assets/{name}-{mode}.mp4 へのリンクで包んでください")
         if not (path.parent / f"assets/{name}.json").is_file():
-            self.add(self.must, path, line, f"動画 {name} の場面の説明（assets/{name}.json）がありません。pick_figure.py で作り直してください")
+            self.add(self.must, path, line, f"動画 {name} の再生の情報（assets/{name}.json）がありません。pick_figure.py で作り直してください")
 
     def screens(self, sources):
         from playwright.sync_api import sync_playwright
@@ -323,8 +323,8 @@ class Checker:
                   return video.currentTime > 0 && video.videoWidth ? 'ok' : 'error'; }""")
                 if state != "ok":
                     problem = "を再生できません。pick_figure.py で作り直してください"
-                elif not box.locator(".kit-steps-text > p.on").count():
-                    problem = "の場面の説明が出ません。_quarto.yml の resources に /lecture/*/assets/* があるか確かめてください"
+                elif not box.locator(".kit-steps-text > p.on, .kit-steps-controls").count():
+                    problem = "の場面の説明か、止めるボタンが出ません。_quarto.yml の resources に /lecture/*/assets/* があるか確かめてください"
             if problem:
                 self.add(self.must, path, 0, f"動画 {name} {problem}")
         page.close()
