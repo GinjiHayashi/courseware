@@ -1,4 +1,4 @@
 # 教材全体の状態
 title: 教材名
-# initialized → sources → ingest → materials → knowledge-map → units → libraries → done
+# initialized → sources → ingest → plan → done
 stage: initialized

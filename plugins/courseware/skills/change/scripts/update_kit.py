@@ -5,7 +5,8 @@
 （出典の「（出典1）」）を新しい書き方に直す。D2 で描いた図や、--mode を受け取らない
 図の原稿があれば、描き直しが要ることを知らせる（自動では描き直さない）。使わなくなった
 コンテナの定義（.devcontainer/）は消し、CLAUDE.md に共有のスキルを足す。対象から外した
-ハンズオンの設定も消す。
+ハンズオンの設定も消す。計画の段階の名前と、資料の置き場所（整理した資料をGitに入れる）も
+今の形に直す。
 Pythonの標準ライブラリだけで動く。
 
 使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
@@ -22,6 +23,8 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parents[3]
 KIT = PLUGIN / "kit"
 ROOT = Path.cwd()
+LIBRARY_ROWS = "\n".join(line for line in (PLUGIN / "templates/site/CLAUDE.md").read_text(encoding="utf-8").splitlines()
+                         if line.startswith("| `library/"))
 
 
 def version(path):
@@ -85,9 +88,10 @@ def settings(apply):
         if line not in ignored.split():
             changes.append(f".gitignore に {line}（{reason}）を足す")
             ignored = ignored.rstrip("\n") + f"\n{line}\n"
-    if "/library/" in ignored.split():
-        changes.append(".gitignore の /library/ を /library にする（ファイル置き場へのリンクも除く）")
-        ignored = re.sub(r"^/library/$", "/library", ignored, flags=re.M)
+    if "/library/raw" not in ignored.split():
+        changes.append(".gitignore で除くのを /library/raw だけにする（整理した資料はGitに入れる）")
+        ignored = re.sub(r"^(?:# 資料（著作物.*\n)?/library/?\n", "", ignored, flags=re.M).rstrip("\n")
+        ignored += "\n\n# 渡された元の資料。プロジェクトのファイル置き場へのリンク\n/library/raw\n"
     glossary = ROOT / "glossary.qmd"
     terms = glossary.read_text(encoding="utf-8") if glossary.exists() else ""
     if terms and "term-pages.lua" not in terms:
@@ -151,6 +155,24 @@ def leftovers(apply):
         if apply:
             new = row + "| ページを画面で見る、人に共有する（「共有して」） | `courseware:publish` |\n"
             guide.write_text(text.replace(row, new, 1), encoding="utf-8")
+    text = guide.read_text(encoding="utf-8") if guide.exists() else ""
+    new = re.sub(r"^\| `library/sources/` \|.*Gitに入れない \|$", lambda _: LIBRARY_ROWS, text, flags=re.M)
+    if new != text:
+        changes.append("CLAUDE.md の、資料の置き場所の説明を直す")
+        if apply:
+            guide.write_text(new, encoding="utf-8")
+    course = ROOT / "_plan/course.yml"
+    text = course.read_text(encoding="utf-8") if course.exists() else ""
+    new = re.sub(r"^stage:[ \t]*(?:materials|knowledge-map|units|libraries)\b", "stage: plan", text, flags=re.M)
+    new = new.replace("ingest → materials → knowledge-map → units → libraries → done", "ingest → plan → done")
+    if new != text:
+        changes.append("_plan/course.yml の段階の名前を直す（棚卸しからライブラリの整理までを、plan の1つにする）")
+        if apply:
+            course.write_text(new, encoding="utf-8")
+    if (ROOT / "library").is_symlink():
+        changes.append("library/ のリンクを外す。prepare.py を実行すると、library/raw だけをつなぐ")
+        if apply:
+            (ROOT / "library").unlink()
     requirements = ROOT / "requirements.txt"
     if not requirements.exists():
         changes.append("requirements.txt（図のスクリプトで使うライブラリの一覧）を作る")

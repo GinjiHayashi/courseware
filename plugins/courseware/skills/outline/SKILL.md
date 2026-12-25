@@ -1,6 +1,6 @@
 ---
 name: outline
-description: 教材の計画の作り方。素材の棚卸し、知識マップ、ユニット一覧、ライブラリの一覧、ユニットの構成の書式と決め方。教材の計画や構成を作るとき、直すときに読む。
+description: 教材の計画の作り方。全体のページ構成と、ページごとに書くことの箇条書き、そのもとになる素材の棚卸しと知識マップ、ライブラリの一覧、各ページの詳しい構成の書式と決め方。教材の計画や構成を作るとき、直すときに読む。
 user-invocable: false
 ---
 
@@ -10,11 +10,11 @@ user-invocable: false
 
 | 作るもの | 読むもの |
 | --- | --- |
-| 棚卸し `_plan/materials.md` | [棚卸し](${CLAUDE_SKILL_DIR}/references/materials.md) |
+| 素材の棚卸し `_plan/materials.md` | [素材の棚卸し](${CLAUDE_SKILL_DIR}/references/materials.md) |
 | 知識マップ `_plan/knowledge-map.md` | [知識マップ](${CLAUDE_SKILL_DIR}/references/knowledge-map.md) |
-| ユニット一覧 `_plan/units.md` | [ユニット一覧](${CLAUDE_SKILL_DIR}/references/units.md) |
+| 全体の計画 `_plan/units.md` | [全体の計画](${CLAUDE_SKILL_DIR}/references/units.md) |
 | ライブラリの一覧 `_plan/libraries.md` | [ライブラリの一覧](${CLAUDE_SKILL_DIR}/references/libraries.md) |
-| ユニットの構成 `_notes/outline.md` | [構成](${CLAUDE_SKILL_DIR}/references/outline.md) |
+| 各ページの構成 `_notes/outline.md` | [構成](${CLAUDE_SKILL_DIR}/references/outline.md) |
 
 ## 表の書き方
 

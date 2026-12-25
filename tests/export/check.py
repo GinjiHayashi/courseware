@@ -83,6 +83,9 @@ def main():
         chapter = '      - section: "仕組み"\n        contents:\n          - lecture/01-image/index.qmd\n'
         text = text.replace("      - glossary.qmd\n", chapter + "      - glossary.qmd\n")
         config.write_text(text.replace("chapter-descriptions: {}\n", 'chapter-descriptions:\n  "仕組み": "仕組みです。"\n'), encoding="utf-8")
+        source = work / "library/sources/book/extracted/01_原本.md"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("整理した資料の文です。\n", encoding="utf-8")
         save(work, "content: 1ページ目")
         run(work, "git", "push", "-q", "origin", "work:main")
         # 作業中：2ページ目と、完成したページと用語集への未確定の変更
@@ -97,6 +100,7 @@ def main():
         report(code == 0, "書き出せる", "" if code == 0 else log)
         text = words(share)
         report("完成した文です" in text and "書きかけ" not in text and "未確定" not in text, "main の内容だけが入り、作業中の内容が入らない")
+        report(not any("library" in n for n in share) and "整理した資料の文" not in text, "Gitに入れた、整理した資料が入らない")
         report("plan.html" not in share and "計画の一覧" not in text, "計画の一覧が入らない")
         report(run(work, "git", "status", "--short") == before and len(run(work, "git", "worktree", "list")[1].splitlines()) == 1, "作業中のフォルダを変えない")
 
@@ -105,6 +109,7 @@ def main():
         report(code == 0, "書き出せる", "" if code == 0 else log)
         text = words(preview)
         report("書きかけの文です" in text and "未確定の文です" in text, "作業中の内容が入る")
+        report(not any("library" in n for n in preview) and "整理した資料の文" not in text, "整理した資料が入らない")
         report("plan.html" in preview and 'href="plan.html"' in preview["index.html"].read_text(encoding="utf-8"), "表紙から計画の一覧に行ける")
 
         print("\n置き場所の決まり")

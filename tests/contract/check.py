@@ -87,6 +87,17 @@ PLAN = {
 | --- | --- | --- | --- | --- | --- | --- |
 | 02-ip | IPアドレス | 基礎 | 番号を読める | C1 | — | 中 |
 | 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C2、C3 | M1 | 高 |
+
+## 書くこと
+
+### 02-ip
+
+- 番号の役割
+
+### 03-dns
+
+- 問い合わせの順序
+- 答えを覚えておく仕組み
 """,
     "_plan/brief.md": """\
 # 方針
@@ -158,6 +169,10 @@ BROKEN = [
      "| C2 | — | 中 |\n| 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C1、C3 |", "前提「C1」が、あとの 03-dns に"),
     ("ユニット一覧：概念の漏れ", UNITS, "| C2、C3 |", "| C3 |", "概念「C2 ドメイン名」が、どのユニットにも"),
     ("ユニット一覧：概念の重複", UNITS, "| C2、C3 |", "| C1、C2、C3 |", "概念「C1」が 02-ip と 03-dns の両方"),
+    ("書くこと：節がない", UNITS, "## 書くこと", "## メモ", "「書くこと」の節がありません"),
+    ("書くこと：ないページ", UNITS, "- 番号の役割\n", "", "02-ip の「書くこと」がありません"),
+    ("書くこと：表にないページ", UNITS, "### 02-ip", "### 04-tcp", "「書くこと」の「04-tcp」が、ユニットの表に"),
+    ("書くこと：多すぎる", UNITS, "- 番号の役割\n", "- 番号\n" * 9, "02-ip の「書くこと」が9個あります"),
     ("ユニット一覧：ない章", UNITS, "| IPアドレス | 基礎 |", "| IPアドレス | 入門 |", "章「入門」が、章の表に"),
     ("ユニット一覧：決まりにない優先度", UNITS, "| 高 |", "| 1 |", "03-dns の優先度 の「1」は"),
     ("ユニット一覧：IDの形", UNITS, "| 02-ip |", "| ip |", "ID「ip」の形が"),
@@ -229,8 +244,9 @@ def append(path, text):
 def add_unit_template(work):
     shutil.copytree(PLUGIN / "templates/unit", work / "lecture/04-cdn")
     replace(work / "lecture/04-cdn/_unit.yml", "00-unit-name", "04-cdn")
-    with (work / UNITS).open("a", encoding="utf-8") as file:
-        file.write("| 04-cdn | CDN | 名前解決 | 役割を説明できる | — | — | 低 |\n")
+    row = "| 03-dns | DNSの名前解決 | 名前解決 | 流れを説明できる | C2、C3 | M1 | 高 |\n"
+    replace(work / UNITS, row, row + "| 04-cdn | CDN | 名前解決 | 役割を説明できる | — | — | 低 |\n")
+    append(work / UNITS, "\n### 04-cdn\n\n- 近くから配る仕組み\n")
 
 
 def check_start_unit(base, tmp):
@@ -292,6 +308,8 @@ def main():
             ("棚卸しの前の、未定の方針", lambda w: replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")),
             ("方針がない、前の版で作った教材", lambda w: [
                 replace(w / COURSE, "stage: initialized", "stage: done"), (w / "_plan/brief.md").unlink()]),
+            ("「書くこと」がない、前の版で計画を終えた教材", lambda w: [
+                replace(w / COURSE, "stage: initialized", "stage: done"), replace(w / UNITS, "## 書くこと", "## メモ")]),
             ("本文の前の段階では、見出しがなくてよい", lambda w: [
                 replace(w / UNIT, "stage: review", "stage: outline"), (w / PAGE).unlink()]),
             *((f"教材全体の {s}", lambda w, s=s: replace(w / COURSE, "stage: initialized", f"stage: {s}"))
@@ -318,8 +336,8 @@ def main():
             *((f"{made_in} のあとに {Path(name).name} がない", lambda w, n=name, s=after: [
                 (w / n).unlink(), replace(w / COURSE, "stage: initialized", f"stage: {s}")], f"{name}: ファイルがありません")
               for (name, made_in, _), after in (
-                  (check_contract.MATERIALS, "knowledge-map"), (check_contract.CONCEPTS, "units"),
-                  (check_contract.UNITS, "libraries"), (check_contract.LIBRARIES, "done"))),
+                  (check_contract.MATERIALS, "done"), (check_contract.CONCEPTS, "done"),
+                  (check_contract.UNITS, "done"), (check_contract.LIBRARIES, "done"))),
             ("ライブラリの一覧にあり、requirements.txt にない", lambda w: [
                 replace(w / COURSE, "stage: initialized", "stage: done"), add_libraries(w, "scipy")],
              "ライブラリの一覧にある「scipy」がありません"),
@@ -330,7 +348,7 @@ def main():
                 replace(w / COURSE, "stage: initialized", "stage: done"), (w / "requirements.txt").unlink()],
              "requirements.txt: ファイルがありません"),
             ("棚卸しの段階で方針が未定", lambda w: [
-                replace(w / COURSE, "stage: initialized", "stage: materials"),
+                replace(w / COURSE, "stage: initialized", "stage: plan"),
                 replace(w / "_plan/brief.md", "| 新人の開発者 |", "| 未定 |")], "「読者」が未定です"),
             ("ライセンスの表の値が違う", lambda w: append(
                 w / "_plan/licenses.md", "| 写真 | 画像 | CC0-1.0 | たぶん可 | https://example.com | 03-dns |\n"), "商用利用 の「たぶん可」"),
