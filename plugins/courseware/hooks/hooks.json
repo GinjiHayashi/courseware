@@ -1,0 +1,18 @@
+{
+  "description": "教材の、手で編集しない場所（_kit/ と _chapters.md）への書き込みを止める",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/guard.py"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

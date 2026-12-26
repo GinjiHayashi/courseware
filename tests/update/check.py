@@ -180,6 +180,12 @@ def main():
         code, log = run(work, sys.executable, str(SCRIPT))
         report(code == 0 and "キットは最新です" in log and run(work, "git", "diff")[1] == before, "何も変えない", log)
 
+        with (work / "_kit/theme/course.scss").open("a", encoding="utf-8") as file:
+            file.write("/* 手で足した行 */\n")
+        code, log = run(work, sys.executable, str(SCRIPT))
+        report(code == 0 and "_kit/theme/course.scss: 書き換えられています" in log and run(work, "git", "diff")[1] == before,
+               "版が同じでも、手で書き換えられたキットを入れ直す", log)
+
         print("\nビルドと検査")
         code, log = run(work, "quarto", "render")
         report(code == 0 and "WARN" not in log and (work / "_site/plan.html").exists(), "警告なくビルドでき、計画の一覧ページができる", log[-1500:])

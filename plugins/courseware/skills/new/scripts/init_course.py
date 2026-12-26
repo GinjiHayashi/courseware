@@ -16,6 +16,9 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
 KIT = PLUGIN / "kit"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(KIT / "tools"))
+import kit_files  # noqa: E402
 TEMPLATES = PLUGIN / "templates"
 TITLE = "教材名"  # ひな形に書いてある仮の名前
 BRIEF = {"reader": "読者", "goal": "目的", "scope": "扱う範囲", "prior": "前提とする知識"}
@@ -78,6 +81,7 @@ def build(root, title, color, brief):
     replace(tokens, f'"baseColor": "{current}"', f'"baseColor": "{color}"')
     version = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
     (root / "_kit/VERSION").write_text(version + "\n", encoding="utf-8")
+    kit_files.write(root / "_kit")
 
 
 def commit(repo):

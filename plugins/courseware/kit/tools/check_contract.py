@@ -8,6 +8,10 @@ import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kit_files  # noqa: E402
+
 try:
     import yaml
 except ModuleNotFoundError:
@@ -374,8 +378,14 @@ class Checker:
                 if owner not in ids or not file:
                     self.add(path, f"{where}data は、このページの図のIDから始まるパスで書いてください（例：F2/data.json）")
 
+    def kit(self):
+        """手で編集しない _kit/ が、入れたときのままかを調べる。"""
+        for name, how in kit_files.changed(self.root / "_kit"):
+            self.add(self.root / "_kit" / name, f"キットのファイルが{how}。手で編集せず、「キットを更新して」と頼んで入れ直してください")
+
     def run(self):
         self.needed = {}  # ユニットのID: (使える素材、必ず入れる素材)
+        self.kit()
         self.plan(self.course())
         for folder in folders(self.root / "lecture"):
             self.unit(folder)
