@@ -84,6 +84,21 @@ def main():
         code, log = prepare(work, files)
         report(f"前の版の形の資料: ports.md（{old}）" in log, "前の版の形の資料を知らせる", log)
 
+        inbox = files / "docker-basics-raw"
+        (inbox / "講義").mkdir(parents=True)
+        (inbox / "手引き.pdf").write_bytes(b"%PDF")
+        (inbox / "講義/メモ.txt").write_text("あ", encoding="utf-8")
+        (inbox / ".DS_Store").write_text("x", encoding="utf-8")
+        code, log = prepare(work, files)
+        report(f"届いた資料: 講義/メモ.txt（{inbox}/）" in log and "手引き" not in log and "DS_Store" not in log,
+               "入れるフォルダの、まだ写していない資料だけを知らせる", log)
+        (work / "library/raw/memo.txt").write_text("あ", encoding="utf-8")
+        (work / "library/sources/guide/index.md").write_text("| 元のファイル | guide.pdf、memo.txt（渡されたときの名前：メモ.txt） |\n", encoding="utf-8")
+        report("届いた資料" not in prepare(work, files)[1], "名前を変えて写したあとは知らせない")
+        (inbox / "講義/メモ.txt").write_text("い", encoding="utf-8")
+        code, log = prepare(work, files)
+        report("差し替えられた資料: 講義/メモ.txt" in log and "届いた資料" not in log, "同じ大きさでも、中身が変わった資料を知らせる", log)
+
         run(home, "git", "init", "-q", "blank")
         code, log = prepare(home, files)
         report(f"場所: {work}" in log and f"空のリポジトリ: {home / 'blank'}" in log, "教材があっても、空のリポジトリを示す", log)

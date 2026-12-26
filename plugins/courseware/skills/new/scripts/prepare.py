@@ -7,6 +7,7 @@ Pythonの標準ライブラリだけで動く。何度実行しても結果は�
 フォルダを省くと、今のフォルダと、その近くのGitリポジトリから探す。
 """
 
+import hashlib
 import json
 import os
 import re
@@ -52,6 +53,31 @@ def repo_name(root):
     return re.sub(r"\.git$", "", url.rstrip("/").split("/")[-1]) if url else root.name
 
 
+def show_inbox(root, raw, cards):
+    """ユーザーが資料を入れるフォルダ（<リポジトリ名>-raw）のうち、library/raw に写していないものを示す。
+
+    写すときに名前を変えるので、名前ではなく中身で比べる。
+    """
+    inbox = FILES / f"{repo_name(root)}-raw"
+    if not inbox.is_dir():
+        return ""
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+    copied = {}
+    for path in raw.iterdir():
+        if path.is_file():
+            copied.setdefault(path.stat().st_size, []).append(path)
+    new, changed = [], []
+    for path in sorted(p for p in inbox.rglob("*") if p.is_file()):
+        name = path.relative_to(inbox)
+        if any(part.startswith(".") for part in name.parts):
+            continue
+        same = copied.get(path.stat().st_size, [])
+        if not same or digest(path) not in map(digest, same):
+            (changed if path.name in cards else new).append(str(name))
+    note = f"\n届いた資料: {'、'.join(new)}（{inbox}/）" if new else ""
+    return note + (f"\n差し替えられた資料: {'、'.join(changed)}（{inbox}/）" if changed else "")
+
+
 def link_library(root):
     """元の資料の置き場所をつなぎ、整理した資料と、まだ整理していない資料を示す。"""
     ignore = root / ".gitignore"
@@ -79,6 +105,7 @@ def link_library(root):
         (store / "raw").mkdir(parents=True, exist_ok=True)
     cards = "\n".join(p.read_text(encoding="utf-8") for p in sources.rglob("index.md"))
     waiting = sorted(p.name for p in raw.iterdir() if not p.name.startswith((".", "_")) and p.name not in cards)
+    note += show_inbox(root, raw, cards)
     if waiting:
         note += f"\n整理していない資料: {'、'.join(waiting)}（library/raw/）"
     done = {p.stem for p in sources.iterdir()}
