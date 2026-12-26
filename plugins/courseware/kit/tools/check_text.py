@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from page_source import blocks, pages  # noqa: E402
 
 MAX_LENGTH = 80  # 1文の長さの目安（文字）
+ENDING_RUN = 3  # 同じ文末の文が、これだけ続いたら指摘する
+ENDINGS = ("ません", "ください", "です", "ます")  # 「〜します」は「ます」に含める
 BOLD_SHARE = (10, 30)  # 節の文章のうち、太字にする割合の目安（%）
 BOLD_MIN_TEXT = 150  # これより文章が短い節は、割合を調べない（文字）
 FIXED_SECTIONS = {"TL;DR", "全体像", "確認問題", "出典"}  # 太字で要点を示す節ではない部分
@@ -82,6 +84,37 @@ def check_bold(path):
     return found
 
 
+def check_endings(path):
+    """段落の中と、続く段落の間で、同じ文末が続くところを調べる。見出し、箇条書き、表、図、コードで区切る。"""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    found, run = [], []
+
+    def close():
+        if len(run) >= ENDING_RUN and run[0][1]:
+            found.append((run[0][0], f"「〜{run[0][1]}」で終わる文が{len(run)}つ続いています。つながる文をまとめるか、文の組み立てを変える", run[0][2]))
+        run.clear()
+
+    last = 0
+    for block in blocks(path):
+        if block.kind != "paragraph" or any(line.lstrip().startswith("```") for line in lines[last:block.line - 1]):
+            close()
+        last = block.line
+        if block.kind != "paragraph":
+            continue
+        for match in SENTENCE.finditer(block.text):
+            text = plain(match[0])
+            if not re.search(r"[。！？][）」』]*$", text):
+                continue
+            words = re.sub(r"(（[^（）]*）)?[。！？]+[）」』]*$", "", text)
+            end = next((name for name in ENDINGS if words.endswith(name)), None)
+            if run and run[-1][1] != end:
+                close()
+            start = match.start() + len(match[0]) - len(match[0].lstrip())
+            run.append((block.line + block.text.count("\n", 0, start), end, text))
+    close()
+    return found
+
+
 def show_bold(path, name):
     print(f"太字だけの一覧（{name}）")
     for _, title, length, bolds in sections(path):
@@ -124,6 +157,7 @@ def check(path):
                 found += [(line, message, plain(match[0])) for message in check_sentence(block.kind, match[0])]
     if path.parent.parent.name == "lecture":  # 表紙と用語集には、解説の節がない
         found += check_bold(path)
+    found += check_endings(path)
     return sorted(found, key=lambda item: item[0])
 
 

@@ -388,6 +388,13 @@ def check_bad_text(tmp):
         found = [x for x in check_text.check(page) if "太字" in x[1]]
         report(len(found) == 1 and re.search(message, found[0][1]) if message else not found, label, str(found))
     page.write_text("## TL;DR\n\n- **要点**です。\n\n## 節\n\nホストで**ポートを公開**します。\n\n| **表** |\n| --- |\n", encoding="utf-8")
+    a, b, c = "名前を調べます。", "番地を返します。", "通信を始めます。"
+    for label, text, line in [("同じ文末が3つ続く", f"前の文です。{a}\n{b}{c}", 3), ("段落をまたいで続く", f"{a}{b}\n\n{c}", 3),
+                              ("2つまで", f"{a}{b}名前の仕組みです。{c}", None), ("コードで区切る", f"{a}{b}\n\n```bash\nls\n```\n\n{c}", None),
+                              ("箇条書きは数えない", f"- {a}\n- {b}\n- {c}", None), ("見出しで区切る", f"{a}{b}\n\n### 次\n\n{c}", None)]:
+        file.write_text(f"## 見出し\n\n{text}\n", encoding="utf-8")
+        found = [x[0] for x in check_text.check(file) if "続いています" in x[1]]
+        report(found == ([line] if line else []), f"文末：{label}", str(found))
     report([(x[1], x[3]) for x in check_text.sections(page)] == [("節", ["ポートを公開"])], "太字の抜き出しは、解説の節の文章だけ")
 
 
