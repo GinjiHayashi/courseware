@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import unittest.mock
+import urllib.error
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -352,6 +354,13 @@ def check_external(base, tmp):
     look = group(log, LOOK)
     report(code == 0 and f"{address}/none を開けませんでした（404）" in look and f"{address}/ok" not in look, "開けないものだけを示す", look.strip())
     server.shutdown()
+
+    checker = check_pages.Checker(work)  # 作業場所の通信の設定が、接続を断った場合
+    checker.external = {"https://a.example/1": (work / PAGE, 3), "https://a.example/2": (work / PAGE, 4), "https://b.example/": (work / PAGE, 5)}
+    refused = urllib.error.URLError(OSError("Tunnel connection failed: 403 Forbidden"))
+    with unittest.mock.patch("urllib.request.urlopen", side_effect=refused):
+        checker.external_links()
+    report(len(checker.look) == 1 and "3件あります（a.example、b.example）" in checker.look[0], "通信の設定で確かめられないリンクは、1件にまとめる", str(checker.look))
 
 
 def check_bad_text(tmp):

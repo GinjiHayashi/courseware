@@ -59,6 +59,8 @@ main .code-copy-outer-scaffold > div.sourceCode { padding-right: 2.25rem; overfl
 main pre.sourceCode { margin: 0; overflow-x: auto; }
 main pre.sourceCode, main pre.output { padding: .9rem 1rem; }
 main pre code { line-height: $kit-leading-code; }
+/* 色分けのない文字だけの枠（text と、言語の指定がないもの）。Quartoは div.sourceCode で包まない */
+main pre:has(> code):not(.sourceCode, .output) { margin: $kit-space-block-y 0; padding: .9rem 1rem; overflow-x: auto; background: $kit-color-code-background; border: 1px solid $kit-color-code-border; border-radius: $kit-radius-block; }
 
 /* コマンド（ターミナル風）。$ は表示だけで付け、コピーには含めない */
 main div.sourceCode:has(> pre.bash) { background: $kit-term-background; border-color: $kit-term-background; }
