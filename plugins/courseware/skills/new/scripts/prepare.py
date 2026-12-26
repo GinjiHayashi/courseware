@@ -19,6 +19,8 @@ PLUGIN = Path(__file__).resolve().parents[3]
 # プロジェクトのファイル置き場。スレッドが終わっても残る
 FILES = Path(os.environ.get("COURSEWARE_FILES", "/mnt/project-files"))
 FOLDERS = ("raw", "sources")
+# ユーザーが資料を入れるフォルダに置く案内。空のフォルダは、画面の一覧に出ないおそれがある
+GUIDE = "ここに資料を入れる.md"
 
 
 def git(folder, *args):
@@ -54,13 +56,19 @@ def repo_name(root):
 
 
 def show_inbox(root, raw, cards):
-    """ユーザーが資料を入れるフォルダ（<リポジトリ名>-raw）のうち、library/raw に写していないものを示す。
+    """ユーザーが資料を入れるフォルダ（<リポジトリ名>-raw）を用意し、library/raw に写していないものを示す。
 
     写すときに名前を変えるので、名前ではなく中身で比べる。
     """
     inbox = FILES / f"{repo_name(root)}-raw"
-    if not inbox.is_dir():
+    if not FILES.is_dir():
         return ""
+    if not inbox.is_dir():
+        inbox.mkdir()
+        (inbox / GUIDE).write_text(
+            f"# {repo_name(root)} の資料\n\nこのフォルダに、教材のもとになる資料を入れてください。"
+            "PDF、Word、画像、書きかけのメモなど、形式はそろっていなくてかまいません。\n\n"
+            "入れたら、プロジェクトのチャットに「資料を置いた」と書いてください。\n", encoding="utf-8")
     digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     copied = {}
     for path in raw.iterdir():
@@ -69,12 +77,13 @@ def show_inbox(root, raw, cards):
     new, changed = [], []
     for path in sorted(p for p in inbox.rglob("*") if p.is_file()):
         name = path.relative_to(inbox)
-        if any(part.startswith(".") for part in name.parts):
+        if path.name == GUIDE or any(part.startswith(".") for part in name.parts):
             continue
         same = copied.get(path.stat().st_size, [])
         if not same or digest(path) not in map(digest, same):
             (changed if path.name in cards else new).append(str(name))
-    note = f"\n届いた資料: {'、'.join(new)}（{inbox}/）" if new else ""
+    note = f"\n資料を入れるフォルダ: {inbox}/"
+    note += f"\n届いた資料: {'、'.join(new)}（{inbox}/）" if new else ""
     return note + (f"\n差し替えられた資料: {'、'.join(changed)}（{inbox}/）" if changed else "")
 
 

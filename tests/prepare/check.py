@@ -85,6 +85,8 @@ def main():
         report(f"前の版の形の資料: ports.md（{old}）" in log, "前の版の形の資料を知らせる", log)
 
         inbox = files / "docker-basics-raw"
+        report(f"資料を入れるフォルダ: {inbox}/" in log and [p.name for p in inbox.iterdir()] == ["ここに資料を入れる.md"]
+               and "届いた資料" not in log, "資料を入れるフォルダを作り、案内は資料に数えない", log)
         (inbox / "講義").mkdir(parents=True)
         (inbox / "手引き.pdf").write_bytes(b"%PDF")
         (inbox / "講義/メモ.txt").write_text("あ", encoding="utf-8")
