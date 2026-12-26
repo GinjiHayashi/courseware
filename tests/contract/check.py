@@ -367,7 +367,8 @@ def main():
     text = (PLUGIN / "skills/contract/references/state-files.md").read_text(encoding="utf-8")
     tables = re.findall(r"\| `stage` \| 段階 \|\n\|.*\n((?:\|.*\n)+)", text)
     stages = [re.findall(r"^\| `([^`]+)`", t, re.M) for t in tables]
-    report(stages == [check_contract.COURSE_STAGES, check_contract.UNIT_STAGES], "段階の名前と順序")
+    units = [name for name in check_contract.UNIT_STAGES if name != "figures"]  # 前の版の段階。受け付けるだけで、表には載せない
+    report(stages == [check_contract.COURSE_STAGES, units], "段階の名前と順序")
     for key, values in (("type", check_contract.FIGURE_TYPES), ("status", check_contract.FIGURE_STATUSES)):
         row = re.search(rf"^\| `{key}` \|(.*)\|$", text, re.M)[1]
         report(re.findall(r"`([^`]+)`", row) == values, f"図の {key}")
@@ -382,7 +383,7 @@ def main():
     guide = (guides / "outline.md").read_text(encoding="utf-8")
     report(check_contract.read_table(guide, check_contract.OUTLINE) is not None, "outline.md の列")
     example = re.search(r"```yaml\n(id: .*?)```", text, re.S)[1]
-    report(example.replace("stage: figures", "stage: review") == UNIT_TEXT, "説明の例が、受け付ける例と同じ")
+    report(example.replace("stage: draft", "stage: review") == UNIT_TEXT, "説明の例が、受け付ける例と同じ")
 
     print(f"\n{len(failures)}件の不合格: {failures}" if failures else "\nすべて合格しました")
     sys.exit(bool(failures))

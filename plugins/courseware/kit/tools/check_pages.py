@@ -335,6 +335,7 @@ class Checker:
             self.add(self.must, path, 0, f"表示するときに外部と通信しています：{url}")
 
     def external_links(self):
+        blocked = {}  # 通信の設定で止められたサイト: 書いてある場所
         for url, (path, line) in self.external.items():
             request = urllib.request.Request(url if url.startswith("http") else "https:" + url, headers={"User-Agent": "Mozilla/5.0"})
             try:
@@ -343,7 +344,15 @@ class Checker:
             except urllib.error.HTTPError as error:
                 self.add(self.look, path, line, f"{url} を開けませんでした（{error.code}）。ブラウザーで確かめてください")
             except (OSError, ValueError) as error:
-                self.add(self.look, path, line, f"{url} を開けませんでした（{getattr(error, 'reason', error)}）。ブラウザーで確かめてください")
+                reason = str(getattr(error, "reason", error))
+                if "Tunnel connection failed" in reason:  # サイトではなく、作業場所の通信の設定が断っている
+                    blocked.setdefault(urlsplit(url).netloc, []).append((path, line))
+                else:
+                    self.add(self.look, path, line, f"{url} を開けませんでした（{reason}）。ブラウザーで確かめてください")
+        if blocked:
+            path, line = next(iter(blocked.values()))[0]
+            count = sum(len(places) for places in blocked.values())
+            self.add(self.look, path, line, f"通信の設定で確かめられないリンクが{count}件あります（{'、'.join(sorted(blocked))}）。リンク切れとは限りません。Webを読む道具かブラウザーで確かめてください")
 
     def stage(self, path):
         try:

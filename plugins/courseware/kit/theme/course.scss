@@ -21,8 +21,17 @@ $h1-font-size: $kit-size-title;
 $h2-font-size: $kit-size-heading;
 $h3-font-size: $kit-size-subheading;
 $code-font-size: $kit-code-scale;
+$grid-sidebar-width: 280px; // うち40pxは、本文との間隔
+$grid-margin-width: 260px;
 
 /*-- scss:rules --*/
+/* サイドバー、本文、目次の間隔。Quartoの標準（24px）に40pxを足す。$grid-column-gutter-width で広げると、
+   狭い画面の端の余白まで広がるので、左右の列の内側に余白を足し、その分だけ列を広げる */
+@media (min-width: 992px) {
+  #quarto-sidebar.sidebar-navigation { padding-right: 40px; }
+  #quarto-margin-sidebar { padding-left: 40px; }
+}
+
 /* 見出しと余白 */
 #title-block-header.quarto-title-block.default { margin-bottom: $kit-space-title-bottom; }
 .quarto-title .title { color: $kit-color-accent; margin-bottom: 0; }
@@ -37,6 +46,7 @@ main li > ul, main li > ol { margin-bottom: 0; }
 main li:not([class]) + li:not([class]), main li > ul, main li > ol { margin-top: .35rem; }
 main div.sourceCode, main pre.output, main table.table, main .callout { margin-top: $kit-space-block-y; margin-bottom: $kit-space-block-y; }
 main strong { color: $kit-color-accent; }
+main strong a { font-weight: inherit; } // 太字の句に入った用語のリンクも太くする
 .quarto-page-breadcrumbs, .quarto-page-breadcrumbs .breadcrumb { background: transparent !important; }
 main .breadcrumb { padding: 0; }
 main .breadcrumb a { color: $kit-color-accent; }
@@ -59,6 +69,8 @@ main .code-copy-outer-scaffold > div.sourceCode { padding-right: 2.25rem; overfl
 main pre.sourceCode { margin: 0; overflow-x: auto; }
 main pre.sourceCode, main pre.output { padding: .9rem 1rem; }
 main pre code { line-height: $kit-leading-code; }
+/* 色分けのない文字だけの枠（text と、言語の指定がないもの）。Quartoは div.sourceCode で包まない */
+main pre:has(> code):not(.sourceCode, .output) { margin: $kit-space-block-y 0; padding: .9rem 1rem; overflow-x: auto; background: $kit-color-code-background; border: 1px solid $kit-color-code-border; border-radius: $kit-radius-block; }
 
 /* コマンド（ターミナル風）。$ は表示だけで付け、コピーには含めない */
 main div.sourceCode:has(> pre.bash) { background: $kit-term-background; border-color: $kit-term-background; }
@@ -82,7 +94,7 @@ main .code-copy-outer-scaffold:has(pre.bash) + pre.output { margin-top: 0; borde
 /* 表（ベースカラーは使わない） */
 main table { border-top: 2px solid $kit-color-table-edge; border-bottom: 2px solid $kit-color-table-edge; }
 main table td, main table th { padding: .55rem .8rem; border-color: $kit-color-table-line; }
-main table td:has(> code) { min-width: 8rem; } // 狭い画面で、短いコードが語の途中で折り返すのを防ぐ
+main table td:has(> code):not(:last-child) { min-width: 8rem; } // 狭い画面で、短いコードが語の途中で折り返すのを防ぐ。最後の列は文章が多く、3列の表がはみ出すので除く
 main table thead th { background: $kit-color-table-head-background !important; color: $kit-color-table-head-text !important; border-bottom: 2px solid $kit-color-table-edge; }
 main table tbody tr > * { background: transparent !important; }
 main table tbody tr:nth-child(even) > * { background: $kit-color-table-stripe !important; }

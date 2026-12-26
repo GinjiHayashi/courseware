@@ -70,7 +70,7 @@
 5. 作図役に頼む。`git status --short` で、変わったのが `_figures/<図ID>/` と、`assets/` のその図のファイルと、`_unit.yml` だけかを確かめる
 6. ライト用の画像を示し、「この図でよいですか。直したいところがあれば教えてください」と尋ねて止まる。指摘があれば、図の修正の1〜3と同じく3案を作って選んでもらう
 7. 教材のルートで `python _kit/tools/pick_figure.py lecture/<ID> <図ID> [a|b|c]` を実行する。1案のまま承認されたときは、案の名前を付けない
-8. その節の、図が説明する段落のあとに枠を置き、本文から `@fig-<図IDの小文字>` で指す。枠の書き方は `courseware:design-system` の「図」に従う
+8. 図でわかるようになった説明を、本文から消す案を差分に入れる。その節の、図が説明する段落のあとに枠を置き、本文から `@fig-<図IDの小文字>` で指す。枠の書き方は `courseware:design-system` の「図」に従う
 9. `_unit.yml` の `status` を `approved` にし、`check_contract.py`、`check_pages.py`、`quarto render <そのページ>` を実行する
 
 `_notes/decisions.md` に、日付、足した図、理由を1行足します。コミットの接頭辞は、修正も追加も `figure:` にします。

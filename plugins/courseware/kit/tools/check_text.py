@@ -1,6 +1,7 @@
 """ページの文章を調べ、読みにくくなりやすいところを示す。直すかどうかは、読んで決める。
 
-使い方: python _kit/tools/check_text.py [原稿のファイル…]（教材リポジトリのルートで実行。省くと全ページ）
+使い方: python _kit/tools/check_text.py [--bold] [原稿のファイル…]（教材リポジトリのルートで実行。省くと全ページ）
+--bold を付けると、太字だけを節ごとに抜き出す。拾って読み、節の要点がわかるかを確かめる。
 指摘があっても終了コードは0。
 """
 
@@ -13,7 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from page_source import blocks, pages  # noqa: E402
 
 MAX_LENGTH = 80  # 1文の長さの目安（文字）
+BOLD_SHARE = (10, 30)  # 節の文章のうち、太字にする割合の目安（%）
+BOLD_MIN_TEXT = 150  # これより文章が短い節は、割合を調べない（文字）
+FIXED_SECTIONS = {"TL;DR", "全体像", "確認問題", "出典"}  # 太字で要点を示す節ではない部分
 
+BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 SENTENCE = re.compile(r"[^。！？]*(?:[。！？]+[*）)」』]*|$)", re.S)
 POLITE = re.compile(r"(です|ます|でした|ました|ません|でしょう|ましょう|ください)(か|ね|よ)?$")
 QUESTION = re.compile(r"([?？]|か|とは)$")
@@ -41,6 +46,49 @@ def plain(text):
     return re.sub(r"\*\*|`|\n|</?\w[^>]*>", "", text).strip()
 
 
+def whole_bold(sentence):
+    """文全体が太字か。出典の [1] と句読点は数えない。"""
+    def bare(text):
+        return re.sub(r"[。、！？\s]", "", plain(text))
+    return bool(bare(sentence)) and "".join(bare(text) for text in BOLD.findall(sentence)) == bare(sentence)
+
+
+def sections(path):
+    """解説の節ごとに、(行, 見出し, 文章の文字数, 太字の一覧) を返す。表とコードは数えない。"""
+    found, current = [], None
+    for block in blocks(path):
+        if block.kind == "heading" and block.level == 2:
+            name = plain(block.text)
+            current = None if name in FIXED_SECTIONS else [block.line, name, 0, []]
+            if current:
+                found.append(current)
+        elif current and block.kind in ("paragraph", "item"):
+            current[2] += len(plain(block.text))
+            current[3] += [plain(text) for text in BOLD.findall(block.text)]
+    return found
+
+
+def share(length, bolds):
+    return round(100 * sum(map(len, bolds)) / length) if length else 0
+
+
+def check_bold(path):
+    """節ごとに、太字の割合が目安に収まっているかを調べる。"""
+    found = []
+    for line, name, length, bolds in sections(path):
+        rate = share(length, bolds)
+        if length >= BOLD_MIN_TEXT and not BOLD_SHARE[0] <= rate <= BOLD_SHARE[1]:
+            found.append((line, f"太字が文章の{rate}%です（目安は{BOLD_SHARE[0]}〜{BOLD_SHARE[1]}%）。太字だけで節の要点がわかるかを確かめる", name))
+    return found
+
+
+def show_bold(path, name):
+    print(f"太字だけの一覧（{name}）")
+    for _, title, length, bolds in sections(path):
+        print(f"\n## {title}（{len(bolds)}か所、文章の{share(length, bolds)}%）")
+        print("\n".join(f"- {text}" for text in bolds) or "- 太字がありません")
+
+
 def check_sentence(kind, sentence):
     """1文を調べ、指摘の一覧を返す。"""
     found = []
@@ -50,8 +98,8 @@ def check_sentence(kind, sentence):
     ended = re.sub(r"(（[^（）]*）)?[。！？]+[）」』]*$", "", text)
     if kind in ("paragraph", "item") and ended != text and not POLITE.search(ended):
         found.append("です・ます調ではない文です")
-    if re.fullmatch(r"\*\*[^*]+\*\*[。！？]?", sentence.strip()) and (kind == "paragraph" or re.search(r"[。！？]", sentence)):
-        found.append("文全体が太字です。重要な部分だけにする")
+    if whole_bold(sentence) and (kind == "paragraph" or re.search(r"[。！？]", sentence)):
+        found.append("文全体が太字です。要点になる句だけにする")
     words = re.sub(r"`[^`]*`|「[^」]*」", "", sentence)  # コードと引用は調べない
     for pattern, advice in PHRASES:
         if match := re.search(pattern, words):
@@ -74,14 +122,21 @@ def check(path):
                 start = match.start() + len(match[0]) - len(match[0].lstrip())
                 line = block.line + block.text.count("\n", 0, start)
                 found += [(line, message, plain(match[0])) for message in check_sentence(block.kind, match[0])]
-    return found
+    if path.parent.parent.name == "lecture":  # 表紙と用語集には、解説の節がない
+        found += check_bold(path)
+    return sorted(found, key=lambda item: item[0])
 
 
 def main():
     root = Path.cwd()
-    targets = [Path(name).resolve() for name in sys.argv[1:]] or pages(root)
+    names = [name for name in sys.argv[1:] if name != "--bold"]
+    targets = [Path(name).resolve() for name in names] or pages(root)
     if missing := [str(path) for path in targets if not path.is_file()]:
         sys.exit(f"ファイルがありません：{'、'.join(missing)}")
+    if "--bold" in sys.argv[1:]:
+        for path in targets:
+            show_bold(path, path.relative_to(root) if path.is_relative_to(root) else path)
+        return
     lines = []
     for path in targets:
         name = path.relative_to(root) if path.is_relative_to(root) else path

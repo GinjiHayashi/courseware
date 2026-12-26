@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import threading
+import unittest.mock
+import urllib.error
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -353,6 +355,13 @@ def check_external(base, tmp):
     report(code == 0 and f"{address}/none を開けませんでした（404）" in look and f"{address}/ok" not in look, "開けないものだけを示す", look.strip())
     server.shutdown()
 
+    checker = check_pages.Checker(work)  # 作業場所の通信の設定が、接続を断った場合
+    checker.external = {"https://a.example/1": (work / PAGE, 3), "https://a.example/2": (work / PAGE, 4), "https://b.example/": (work / PAGE, 5)}
+    refused = urllib.error.URLError(OSError("Tunnel connection failed: 403 Forbidden"))
+    with unittest.mock.patch("urllib.request.urlopen", side_effect=refused):
+        checker.external_links()
+    report(len(checker.look) == 1 and "3件あります（a.example、b.example）" in checker.look[0], "通信の設定で確かめられないリンクは、1件にまとめる", str(checker.look))
+
 
 def check_bad_text(tmp):
     print("\n文章の不備を見つける")
@@ -368,6 +377,18 @@ def check_bad_text(tmp):
         report([x[0] for x in check_text.check(file)] == [1], f"疑問形の見出し「{title}」")
     file.write_text("## 見出し\n\n" + "あ" * 78 + "す。\n", encoding="utf-8")
     report(not any("文字あります" in x[1] for x in check_text.check(file)), "ちょうど80文字の文は指摘しない")
+
+    page = tmp / "lecture/01-dns/index.qmd"  # 太字の割合は、ユニットのページだけで調べる
+    page.parent.mkdir(parents=True)
+    rest = "この文は説明を続けます。" * 16
+    for label, bold, message in [("太字のない節", "名前から調べます。", r"太字が文章の0%"),
+                                 ("太字が多すぎる節", f"**{'調' * 90}**ます。", r"太字が文章の3\d%"),
+                                 ("目安に収まる節", f"**{'調' * 40}**ます。", None)]:
+        page.write_text(f"## TL;DR\n\n- {rest}\n\n## 節\n\n{bold}{rest}\n\n## 確認問題\n\n{rest}\n", encoding="utf-8")
+        found = [x for x in check_text.check(page) if "太字" in x[1]]
+        report(len(found) == 1 and re.search(message, found[0][1]) if message else not found, label, str(found))
+    page.write_text("## TL;DR\n\n- **要点**です。\n\n## 節\n\nホストで**ポートを公開**します。\n\n| **表** |\n| --- |\n", encoding="utf-8")
+    report([(x[1], x[3]) for x in check_text.sections(page)] == [("節", ["ポートを公開"])], "太字の抜き出しは、解説の節の文章だけ")
 
 
 def main():
