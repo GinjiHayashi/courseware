@@ -19,7 +19,7 @@ except ModuleNotFoundError:
 
 REQUIRED = ["_quarto.yml", "index.qmd", "glossary.qmd", "CLAUDE.md", "_kit/tokens.json", "_plan/course.yml"]
 COURSE_STAGES = ["initialized", "sources", "ingest", "plan", "done"]
-UNIT_STAGES = ["outline", "draft", "figures", "review", "done"]
+UNIT_STAGES = ["outline", "draft", "figures", "review", "done"]  # figures は前の版の「図解」。新しく使わない
 FIGURE_TYPES = ["svg", "js", "manim"]
 FIGURE_STATUSES = ["todo", "draft", "approved"]
 MATERIAL_USES = ["必ず入れる", "任意", "入れない"]

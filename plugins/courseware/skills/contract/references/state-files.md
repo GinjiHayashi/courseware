@@ -24,7 +24,7 @@ stage: sources
 ```yaml
 id: 03-dns
 title: DNSの名前解決
-stage: figures
+stage: draft
 figures:
   - { id: F1, type: svg, status: approved, section: 問い合わせの流れ }
   - { id: F2, type: js, status: draft, section: キャッシュの働き, data: F2/data.json }
@@ -43,10 +43,11 @@ figures:
 | `stage` | 段階 |
 | --- | --- |
 | `outline` | 構成 |
-| `draft` | 本文 |
-| `figures` | 図解 |
+| `draft` | 節の制作（本文と図） |
 | `review` | 検査 |
 | `done` | 完了 |
+
+前の版の教材では、`stage` が `figures`（図解）のことがあります。検査はそのまま通ります。残りの図を作ったら `review` にします。新しく `figures` にはしません。
 
 `figures` の項目は次のとおりです。`data` だけは省けます。
 
@@ -85,5 +86,5 @@ figures:
 | --- | --- |
 | `_plan/` の資料がある | 教材全体の `stage` が、それを作る段階より先に進んだとき |
 | `_notes/outline.md` があり、必ず入れる素材がすべて節にある | `draft`（表に行があれば `outline` から） |
-| 構成の節がすべて `index.qmd` の見出しにある | `figures` |
-| `section` が `index.qmd` の見出しにある | `figures` |
+| 構成の節がすべて `index.qmd` の見出しにある | `review` |
+| `section` が `index.qmd` の見出しにある | `review` |

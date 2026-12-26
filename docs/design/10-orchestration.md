@@ -6,7 +6,7 @@
 # lecture/<ユニット>/_unit.yml
 id: 03-dns
 title: DNSの名前解決
-stage: figures   # outline → draft → figures → review → done
+stage: draft   # outline → draft → review → done
 figures:
   - { id: F1, type: svg,   status: approved, section: 問い合わせの流れ }
   - { id: F2, type: js,    status: draft,    section: キャッシュの働き, data: F2/data.json }
@@ -23,7 +23,7 @@ title: ネットワーク基礎
 stage: sources   # initialized → sources → ingest → plan → done
 ```
 
-2つのファイルの書式は `_kit/tools/check_contract.py` で検査します。図の節と見出しの照合は本文を書き終えた `figures` から行います。それより前は、まだ作っていないことがあるためです。
+2つのファイルの書式は `_kit/tools/check_contract.py` で検査します。図の節と見出しの照合は、節をすべて作り終えた `review` から行います。それより前は、まだ作っていないことがあるためです。前の版にあった `figures`（図解）の段階も、作りかけの教材のために受け付けます。
 
 サブエージェントとの受け渡しは、3つのファイルの形に固定します。
 

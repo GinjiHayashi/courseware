@@ -378,6 +378,18 @@ def check_bad_text(tmp):
     file.write_text("## 見出し\n\n" + "あ" * 78 + "す。\n", encoding="utf-8")
     report(not any("文字あります" in x[1] for x in check_text.check(file)), "ちょうど80文字の文は指摘しない")
 
+    page = tmp / "lecture/01-dns/index.qmd"  # 太字の割合は、ユニットのページだけで調べる
+    page.parent.mkdir(parents=True)
+    rest = "この文は説明を続けます。" * 16
+    for label, bold, message in [("太字のない節", "名前から調べます。", r"太字が文章の0%"),
+                                 ("太字が多すぎる節", f"**{'調' * 90}**ます。", r"太字が文章の3\d%"),
+                                 ("目安に収まる節", f"**{'調' * 40}**ます。", None)]:
+        page.write_text(f"## TL;DR\n\n- {rest}\n\n## 節\n\n{bold}{rest}\n\n## 確認問題\n\n{rest}\n", encoding="utf-8")
+        found = [x for x in check_text.check(page) if "太字" in x[1]]
+        report(len(found) == 1 and re.search(message, found[0][1]) if message else not found, label, str(found))
+    page.write_text("## TL;DR\n\n- **要点**です。\n\n## 節\n\nホストで**ポートを公開**します。\n\n| **表** |\n| --- |\n", encoding="utf-8")
+    report([(x[1], x[3]) for x in check_text.sections(page)] == [("節", ["ポートを公開"])], "太字の抜き出しは、解説の節の文章だけ")
+
 
 def main():
     with tempfile.TemporaryDirectory() as tmp:
