@@ -63,6 +63,7 @@ def check_course(parent, title, color):
     report(course["stage"] == "initialized", "状態が initialized")
     report(json.loads((work / "_kit/tokens.json").read_text(encoding="utf-8"))["baseColor"] == color, "ベースカラー")
     report((work / "_kit/VERSION").read_text().strip() == version, "キットの版", version)
+    report((work / "_kit/CHECKSUMS").is_file(), "キットのチェックサムを書く")
     report(not any((work / f).exists() for f in (".devcontainer", ".claude")), "使わない設定を入れない")
 
     log = run(["git", "log", "--format=%s", "--all"], work)[1].strip()

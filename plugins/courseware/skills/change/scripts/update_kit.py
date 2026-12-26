@@ -7,7 +7,7 @@
 コンテナの定義（.devcontainer/）は消し、CLAUDE.md に共有のスキルを足す。対象から外した
 ハンズオンの設定も消す。計画の段階の名前と、資料の置き場所（整理した資料をGitに入れる）も
 今の形に直す。
-Pythonの標準ライブラリだけで動く。
+版が同じでも、_kit/ が手で書き換えられていれば入れ直す。Pythonの標準ライブラリだけで動く。
 
 使い方: python3 update_kit.py [--check]（教材リポジトリのルートで実行）
 --check を付けると、版の違いと、変わるところだけを示す。
@@ -22,6 +22,9 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parents[3]
 KIT = PLUGIN / "kit"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(KIT / "tools"))
+import kit_files  # noqa: E402
 ROOT = Path.cwd()
 LIBRARY_ROWS = "\n".join(line for line in (PLUGIN / "templates/site/CLAUDE.md").read_text(encoding="utf-8").splitlines()
                          if line.startswith("| `library/"))
@@ -221,6 +224,7 @@ def replace_kit():
     text = new_tokens.read_text(encoding="utf-8")
     new_tokens.write_text(text.replace(f'"baseColor": "{current}"', f'"baseColor": "{color}"', 1), encoding="utf-8")
     (work / "VERSION").write_text(plugin_version() + "\n", encoding="utf-8")
+    kit_files.write(work)
     shutil.rmtree(ROOT / "_kit")
     work.rename(ROOT / "_kit")
 
@@ -233,7 +237,10 @@ def main():
         sys.exit("教材リポジトリのルートで実行してください")
     old, new = version(ROOT / "_kit/VERSION"), plugin_version()
     print(f"キットの版: 教材 {old}、プラグイン {new}")
-    if old == new:
+    broken = kit_files.changed(ROOT / "_kit")
+    if broken:
+        print("手で書き換えられたファイル（入れ直すと、書き換えは消えます）:\n" + "".join(f"- _kit/{name}: {how}\n" for name, how in broken), end="")
+    if old == new and not broken:
         print("キットは最新です")
         return
     changes = settings(apply=not args.check) + sources(apply=not args.check) + leftovers(apply=not args.check)

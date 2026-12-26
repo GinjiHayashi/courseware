@@ -50,11 +50,13 @@ main :not(.footnotes, .quarto-page-breadcrumbs) > ol { padding-left: 1.625rem; }
 main :not(.footnotes, .quarto-page-breadcrumbs) > ol > li { padding-left: .375rem; }
 
 /* 文中のコード */
-main :not(pre) > code:not(.sourceCode) { padding: .1em .35em; border-radius: $kit-radius-inline; background-color: $kit-color-accent-soft; color: $kit-color-inline-code-text; overflow-wrap: anywhere; }
+main :not(pre) > code:not(.sourceCode) { padding: .1em .35em; border-radius: $kit-radius-inline; background-color: $kit-color-accent-soft; color: $kit-color-inline-code-text; overflow-wrap: anywhere; white-space: break-spaces; } // break-spaces は、折り返す空白の背景が本文の外へ出るのを防ぐ
 
 /* プログラムのコード */
 main div.sourceCode { background: $kit-color-code-background; border: 1px solid $kit-color-code-border; border-radius: $kit-radius-block; }
-main pre.sourceCode { margin: 0; }
+/* 右端をコピーのボタンの分だけあけ、長いコードを送ってもボタンと重ならないようにする */
+main .code-copy-outer-scaffold > div.sourceCode { padding-right: 2.25rem; overflow: hidden; }
+main pre.sourceCode { margin: 0; overflow-x: auto; }
 main pre.sourceCode, main pre.output { padding: .9rem 1rem; }
 main pre code { line-height: $kit-leading-code; }
 
@@ -80,6 +82,7 @@ main .code-copy-outer-scaffold:has(pre.bash) + pre.output { margin-top: 0; borde
 /* 表（ベースカラーは使わない） */
 main table { border-top: 2px solid $kit-color-table-edge; border-bottom: 2px solid $kit-color-table-edge; }
 main table td, main table th { padding: .55rem .8rem; border-color: $kit-color-table-line; }
+main table td:has(> code) { min-width: 8rem; } // 狭い画面で、短いコードが語の途中で折り返すのを防ぐ
 main table thead th { background: $kit-color-table-head-background !important; color: $kit-color-table-head-text !important; border-bottom: 2px solid $kit-color-table-edge; }
 main table tbody tr > * { background: transparent !important; }
 main table tbody tr:nth-child(even) > * { background: $kit-color-table-stripe !important; }
@@ -226,6 +229,13 @@ main .kit-steps {
   }
   .kit-steps-play, button[aria-pressed="true"] { border-color: $kit-color-accent; background: $kit-color-accent; color: $kit-color-on-accent; }
   input[type="range"] { flex: 1; min-width: 0; accent-color: $kit-color-accent; }
+  /* 狭い画面でだけ、図を拡大して横に送れる。ボタンの場所は「最初へ」と入れ替える */
+  .kit-steps-zoom { display: none; }
+  @media (max-width: 600px) {
+    .kit-steps-first { display: none; }
+    .kit-steps-zoom { display: block; }
+    &.zoomed .kit-steps-stage { overflow-x: auto; justify-items: start; > img { width: 640px; max-width: none; } }
+  }
   .kit-steps-count { min-width: 3.2em; text-align: right; font-size: .875rem; font-variant-numeric: tabular-nums; color: $kit-color-subtle; }
 }
 

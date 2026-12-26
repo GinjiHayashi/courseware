@@ -66,6 +66,7 @@ document.querySelectorAll('.steps').forEach(async function (box) {
     el.setAttribute('aria-label', label);
   };
   var first = button('skip-start-fill', '最初へ', function () { stop(); go(1); });
+  first.classList.add('kit-steps-first');
   var back = button('chevron-left', '前へ', function () { stop(); go(now - 1); });
   var play = button('play-fill', '再生', function () {
     if (timer) return stop();
@@ -74,6 +75,11 @@ document.querySelectorAll('.steps').forEach(async function (box) {
   });
   play.classList.add('kit-steps-play');
   var next = button('chevron-right', '次へ', function () { stop(); go(now + 1); });
+  var zoom = button('zoom-in', '図を拡大', function () {
+    var on = player.classList.toggle('zoomed');
+    face(zoom, on ? 'zoom-out' : 'zoom-in', on ? '元の大きさに戻す' : '図を拡大');
+  });
+  zoom.classList.add('kit-steps-zoom');
   var slider = make('input', '', controls);
   slider.type = 'range';
   slider.min = 1;

@@ -1,0 +1,22 @@
+# 教材を、GitHubに送るたびに検査する。検査の中身は、スレッドでの検査と同じ _kit/tools/check_all.py
+name: 教材の検査
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: python:3.13-bookworm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: 道具をそろえる
+        run: python _kit/tools/setup_env.py
+      - name: 検査する
+        run: python _kit/tools/check_all.py

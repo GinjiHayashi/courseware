@@ -201,6 +201,12 @@ def check_color(browser, color, out):
                 if width == 390:
                     bottom = page.eval_on_selector("#title-block-header", "e => parseFloat(getComputedStyle(e).marginBottom)")
                     report(abs(bottom - 35) <= 0.5, f"{mode} {name} 幅{width}px のタイトルの下の余白", f"{bottom:.1f}px")
+                    near = page.evaluate("""[...document.querySelectorAll('main .code-copy-button')].map(b =>
+                      b.getBoundingClientRect().left - b.parentElement.querySelector('pre').getBoundingClientRect().right)""")
+                    report(all(gap >= 0 for gap in near), f"{mode} {name} 幅{width}px でコピーのボタンがコードに重ならない", str(near))
+                    out_of_text = page.evaluate("""[...document.querySelectorAll('main p > code')].filter(c =>
+                      [...c.getClientRects()].some(r => r.right > c.parentElement.getBoundingClientRect().right + 0.5)).map(c => c.textContent)""")
+                    report(not out_of_text, f"{mode} {name} 幅{width}px で文中のコードの背景が本文からはみ出さない", str(out_of_text))
                     page.screenshot(path=out / f"{color[1:]}-{mode}-{name}-390.png", full_page=True)
 
     page.set_viewport_size({"width": 1280, "height": 900})
